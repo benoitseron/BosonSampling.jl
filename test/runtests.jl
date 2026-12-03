@@ -18,6 +18,9 @@ using AutoHashEquals
 using LinearRegression
 using DataStructures
 
+# StatsBase also exports `sample!`; the tests mean BosonSampling's.
+const sample! = BosonSampling.sample!
+
 include("tools.jl")
 
 @testset "BosonSampling.jl" begin
