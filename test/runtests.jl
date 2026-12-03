@@ -12,7 +12,7 @@ using Dierckx
 using LinearAlgebra
 using PrettyTables
 using LaTeXStrings
-using JLD
+using JLD2
 using AutoHashEquals
 using LinearRegression
 using DataStructures
@@ -195,5 +195,10 @@ include("tools.jl")
 	include("partitions.jl")
 	include("sources.jl")
 	include("threshold.jl")
+	include("test_householder_integration.jl")
+	include("test_one_parameter_householder.jl")
+	include("test_sample_multiple.jl")
+	include("test_clifford_sampler.jl")
+	include("one_way_function.jl")
 
 end

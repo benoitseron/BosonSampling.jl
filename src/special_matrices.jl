@@ -165,36 +165,48 @@ function permutation_matrix_special_partition_fourier(n::Int)
 end
 
 """
+
+Certifies that S is a gram matrix.
+
+"""
+function check_is_gram_matrix(S, atol = 1e-10)
+
+    for i in 1:size(S,1)
+        @argcheck abs(real(S[i,i]) - 1) < atol "diagonal not 1"
+        @argcheck abs(imag(S[i,i])) < atol "diagonal not real"
+    end
+
+    @argcheck isapprox(S, S', atol=atol) "not hermitian"
+
+	@argcheck minimum(real.(eigvals(S))) >= -atol "not positive semi-definite"
+
+end
+
+"""
 	rand_gram_matrix_from_orthonormal_basis(n::Int, r::Int)
 
 Returns a ``n``-by-``n`` random Gram matrix that generates orthonormal basis of `r` vectors.
 """
 function rand_gram_matrix_from_orthonormal_basis(n,r)
 
-	"""generates a random gram matrix with the property that the
-	generating vector basis of r vectors is orthonormal (as is
-	strangely the case in Drury's work)"""
+	"""generates a random gram matrix from n normalized random vectors
+	in an r-dimensional space"""
 
-	function normalized_random_vector(n)
-		v = rand(ComplexF64, n)
+	function normalized_random_vector(r)
+		v = rand(ComplexF64, r)
 		1/norm(v) .* v
 	end
 
 	if r >= n
-		throw(ArgumentError("need rank < dim to have a non trivial result"))
+		# Full rank case: use full rank Gram matrix generator
+		return rand_gram_matrix(n)
 	end
 
-	generating_vectors = 0.
-	#while det(generating_vectors) ≈ 0. #check it's a basis
-	    generating_vectors = hcat([normalized_random_vector(n) for i = 1:r]...)
-	#### TODO caveat : we don't check for linear independance so there is a chance it doesn't work though highly unlikely
-	#end
+	# Generate n normalized random vectors of dimension r (r×n matrix)
+	generating_vectors = hcat([normalized_random_vector(r) for i = 1:n]...)
 
-	generating_vectors = modified_gram_schmidt(generating_vectors)
-
-	is_orthonormal(generating_vectors)
-
-	generating_vectors * generating_vectors'
+	# Return n×n Gram matrix: G[i,j] = ⟨vᵢ, vⱼ⟩
+	generating_vectors' * generating_vectors
 
 end
 
