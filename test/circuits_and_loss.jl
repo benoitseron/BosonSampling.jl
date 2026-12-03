@@ -211,7 +211,22 @@ for o in o_array
     p_two_photon_first_mode += ev.proba_params.probability
 end
 
-@test p_two_photon_first_mode ≈ 0.09324549025354557
+# The phases ϕ are random, so the probability above has no fixed reference value
+# (0.0932 came from one unrecorded draw). Check instead what holds for every ϕ:
+# with all losses set to 1 the lossy loop is the lossless loop, whose probabilities
+# sum to 1; with loss, the probabilities of detecting all n photons sum to less than 1.
+@test 0 < p_two_photon_first_mode < 1
+
+let outs = [collect(e) for e in Combinatorics.multiexponents(m, n)]
+    prob(c, o) = (ev = Event(i, FockDetection(ModeOccupation(o)), c);
+                  compute_probability!(ev); ev.proba_params.probability)
+    lossless = build_loop(m, η, nothing, nothing, nothing, ϕ)
+    no_loss = LossyLoop(m, η, ones(m-1), ones(m), ϕ).circuit
+    p_lossless = [prob(lossless, o) for o in outs]
+    @test sum(p_lossless) ≈ 1
+    @test [prob(no_loss, o) for o in outs] ≈ p_lossless atol = 1e-12
+    @test 0 < sum(prob(circuit, o) for o in outs) < 1
+end
 
 o3 = FockDetection(ModeOccupation([3,0,0]))
 ev = Event(i,o3, circuit)

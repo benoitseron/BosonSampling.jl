@@ -242,13 +242,15 @@ function is_compatible(target_modes_in::ModeList, circuit::Circuit)
 end
 
 """
-    add_element!(circuit::Circuit, interf::Interferometer; target_modes::Vector{Int})
-    add_element!(circuit::Circuit, interf::Interferometer; target_modes_in::Vector{Int}, target_modes_out::Vector{Int})
+    add_element!(circuit::Circuit, interf::Interferometer, target_modes_in::ModeList, target_modes_out::ModeList = target_modes_in)
+    add_element!(; circuit::Circuit, interf::Interferometer, target_modes)
+    add_element!(; circuit::Circuit, interf::Interferometer, target_modes_in, target_modes_out)
 
 Adds the circuit element `interf` that will be applied on `target_modes` to the `circuit`.
 Will automatically update the unitary representing the circuit.
 
-If giving a single target modes, assumes that they are the same for out and in
+If giving a single target modes, assumes that they are the same for out and in. In the
+keyword form the target modes may be a `Vector{Int}` of distinct modes or a [`ModeList`](@ref).
 """
 function add_element!(circuit::Circuit, interf::Interferometer, target_modes_in::ModeList, target_modes_out::ModeList = target_modes_in)
 
@@ -277,6 +279,16 @@ function add_element!(circuit::Circuit, interf::Interferometer, target_modes_in:
 
         # @show pretty_table(circuit.U)
     end
+
+end
+
+function add_element!(; circuit::Circuit, interf::Interferometer, target_modes = nothing,
+                      target_modes_in = target_modes, target_modes_out = target_modes_in)
+
+    target_modes_in === nothing && throw(ArgumentError("give `target_modes` or `target_modes_in`"))
+    as_mode_list(modes::ModeList) = modes
+    as_mode_list(modes::AbstractVector{<:Integer}) = ModeList(collect(Int, modes), circuit.m)
+    add_element!(circuit, interf, as_mode_list(target_modes_in), as_mode_list(target_modes_out))
 
 end
 
