@@ -286,7 +286,11 @@ function distinguishable_probability(U, input_state, output_state, permanent = M
 
 	"""distinguishable (or classical) process_probability"""
 
-	permanent(abs.(scattering_matrix(U, input_state, output_state)).^2)/(vector_factorial(input_state) * vector_factorial(output_state))
+	# Distinguishable photons leave independently: per(|M|²) sums over the n! maps from
+	# photons to output slots, and each assignment of photons to output modes appears
+	# Π s_k! times. Photons sharing an input mode are still distinguishable, so there is
+	# no input factor (unlike the bosonic case).
+	permanent(abs.(scattering_matrix(U, input_state, output_state)).^2)/vector_factorial(output_state)
 
 end
 

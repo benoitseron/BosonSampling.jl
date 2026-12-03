@@ -3,6 +3,7 @@ using Plots
 using ProgressMeter
 using Distributions
 using Random
+import Combinatorics  # qualified: it also exports `Partition`
 using Test
 using ArgCheck
 using StatsBase
@@ -201,5 +202,6 @@ include("tools.jl")
 	include("test_clifford_sampler.jl")
 	include("one_way_function.jl")
 	include("permanents.jl")
+	include("samplers.jl")
 
 end
