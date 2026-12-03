@@ -11,7 +11,7 @@ using Random
 using Statistics: mean, std
 using BosonSampling
 using Combinatorics: multiexponents
-using Permanents: ryser
+# permanent is MatrixPermanents.permanent, re-exported by BosonSampling
 using Test
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -35,7 +35,7 @@ function exact_probability(U::AbstractMatrix, n::Int, output::Vector{Int})
         end
     end
     U_sub = U[out_cols, 1:n]
-    perm_val = ryser(U_sub)
+    perm_val = permanent(U_sub)
     denom = prod(factorial(s) for s in output)
     return abs2(perm_val) / denom
 end
@@ -90,7 +90,7 @@ end
             end
             avg /= 2^n
 
-            perm_exact = ryser(A)
+            perm_exact = permanent(A)
             @test abs(avg - perm_exact) < 1e-10 * max(1.0, abs(perm_exact))
         end
     end
@@ -150,7 +150,7 @@ end
         Random.seed!(42)
         n = 4
         A = randn(ComplexF64, n, n)
-        perm_exact = ryser(A)
+        perm_exact = permanent(A)
 
         M = 100_000
         mc_avg = complex(0.0)
@@ -436,7 +436,7 @@ end
                 Dk = diag_Dk(k, omega, N)
                 U_in = U[:, 1:n]
                 A_sub = U_in' * Dk * U_in
-                phi_perm = ryser(A_sub)
+                phi_perm = permanent(A_sub)
 
                 # RHS: exact enumeration over all outputs (incl. collisions)
                 phi_exact = exact_char_func(U, n, m, omega, N, k)
@@ -453,7 +453,7 @@ end
             U_in = U[:, 1:n]
             A = U_in' * U_in
             @test norm(A - I(n)) < 1e-12
-            @test abs(ryser(A) - 1.0) < 1e-10
+            @test abs(permanent(A) - 1.0) < 1e-10
         end
     end
 end
@@ -486,7 +486,7 @@ end
                 for k in 0:N-1
                     Dk = diag_Dk(k, omega, N)
                     U_in = U[:, 1:n]
-                    phi_k = ryser(U_in' * Dk * U_in)
+                    phi_k = permanent(U_in' * Dk * U_in)
                     S_dft += real(phi_k * G_N(k, x0, N))
                 end
                 S_dft /= N

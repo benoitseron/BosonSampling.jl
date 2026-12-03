@@ -24,7 +24,7 @@ begin
     using Optim
 
 
-    using Permanents
+    using MatrixPermanents
     using Plots
     using Test
     using Combinatorics

@@ -41,6 +41,7 @@ makedocs(
                 "Bunching" => "functions/bunching.md",
                 "Distributions" => "functions/distributions.md",
                 "Partitions" => "functions/partitions.md",
+                "Permanents" => "functions/permanents.md",
                 "Permanent conjectures" => "functions/permanent_conjectures.md",
                 "Tools" => "functions/proba_tools.md",
                 "Samplers" => "functions/samplers.md",

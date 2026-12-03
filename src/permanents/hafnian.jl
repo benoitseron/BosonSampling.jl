@@ -1,0 +1,85 @@
+# Hafnian and loop hafnian, for Gaussian boson sampling.
+#
+# Moved from Permanents.jl v0.2.0 (https://github.com/benoitseron/Permanents.jl), by
+# Benoît Seron and Antoine Restivo, MIT licence, when BosonSampling.jl switched to
+# MatrixPermanents.jl for matrix permanents. MatrixPermanents.jl provides neither
+# tensor permanents nor hafnians.
+
+"""
+    hafnian(A::AbstractMatrix; loop=false)
+
+Compute the hafnian or the loop-hafnian of a symmetric matrix using the trace algorithm.
+source: Marek Cygan and Marcin Pilipczuk. Faster exponential-time algorithms in
+graphs of bounded average degree. Information and Computation, 243:75–85, 2015.
+"""
+function hafnian(A::AbstractMatrix; loop=false)
+
+    @argcheck issymmetric(A)
+
+    haf = 0
+    N = LinearAlgebra.checksquare(A)
+    n = div(N,2)
+    v = diag(A)
+
+    x = [0 1; 1 0]
+    X = x
+    for i in 1:n-1
+        X = direct_sum(X,x)
+    end
+    A *= X
+    vx = X * v
+
+    Pn = powerset(1:2:N-1, 1)
+    part = partitions(n)
+
+    function select_row_col(z::Vector{Int})
+        idx = Vector{Int}(undef,0)
+        for i in z
+            push!(idx,i)
+            push!(idx,i+1)
+        end
+        return idx
+    end
+
+    function compute_matching(idx::Vector{Int})
+
+        B = A[idx,idx]
+        v_b = v[idx]
+        G = vx[idx]'
+        e_ = eigvals(B)
+
+        function f(l::Int)
+
+            if loop
+                Gl = G
+                for i in 1:l-1
+                    Gl *= B
+                end
+                return sum(e_.^l)/(2l) + dot(Gl,v_b)/2
+            else
+                return sum(e_.^l)/(2l)
+            end
+
+        end
+
+        res = 0
+        for i in part
+            counter = values(countmap(i))
+            j = prod(counter)
+            factor = 1/factorial(j) * prod(map(f,i))
+            res += factor
+        end
+
+        return res
+
+    end
+
+    for z in Pn
+        index = select_row_col(z)
+        coeff = compute_matching(index)
+        N % length(index) == 0 ? haf += coeff : haf -= coeff
+    end
+
+    return haf
+
+end

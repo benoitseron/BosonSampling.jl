@@ -1,6 +1,6 @@
 using Revise
 using BosonSampling
-using Permanents
+using MatrixPermanents
 using PrettyTables
 using ArgCheck
 using Test
