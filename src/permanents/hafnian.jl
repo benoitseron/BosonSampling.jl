@@ -64,9 +64,10 @@ function hafnian(A::AbstractMatrix; loop=false)
 
         res = 0
         for i in part
+            # coefficient of x^n in exp(Σ_l f(l) x^l): a partition with part
+            # multiplicities c_k contributes Π f(l) / Π c_k!
             counter = values(countmap(i))
-            j = prod(counter)
-            factor = 1/factorial(j) * prod(map(f,i))
+            factor = prod(map(f,i)) / prod(factorial.(counter))
             res += factor
         end
 
@@ -77,7 +78,8 @@ function hafnian(A::AbstractMatrix; loop=false)
     for z in Pn
         index = select_row_col(z)
         coeff = compute_matching(index)
-        N % length(index) == 0 ? haf += coeff : haf -= coeff
+        # inclusion–exclusion sign (-1)^(n - |z|)
+        iseven(n - length(z)) ? haf += coeff : haf -= coeff
     end
 
     return haf
