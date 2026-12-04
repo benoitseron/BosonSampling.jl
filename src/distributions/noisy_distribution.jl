@@ -56,11 +56,11 @@ function noisy_distribution(;input::Input, loss::Real, interf::Interferometer, e
                 korder = k - count
 
                 if ans == true
-                    pterm = distinguishability^korder * ryser(U[combs[j], nlist[i]] .* conj(U[perm[l], nlist[i]]))
+                    pterm = distinguishability^korder * permanent(U[combs[j], nlist[i]] .* conj(U[perm[l], nlist[i]]))
                     pterm = real(pterm / (binomial(number_photons, k) * factorial(k)))
                     res += pterm
                 elseif ans == false && korder <= kmax
-                    pterm = distinguishability^korder * ryser(U[combs[j], nlist[i]] .* conj(U[perm[l], nlist[i]]))
+                    pterm = distinguishability^korder * permanent(U[combs[j], nlist[i]] .* conj(U[perm[l], nlist[i]]))
                     pterm = real(pterm / (binomial(number_photons, k) * factorial(k)))
                     res += pterm
                 end
@@ -94,7 +94,7 @@ function noisy_distribution(;input::Input, loss::Real, interf::Interferometer, e
             for j = 1:length(perm)
                 count = sum(collect(Int(k - sum(perm[j]) == comb_test)))
                 if count <= kmax
-                    prob_test += ryser(U[comb_test, b_test] .* conj(U[perm[j], b_test]))
+                    prob_test += permanent(U[comb_test, b_test] .* conj(U[perm[j], b_test]))
                 end
             end
 

@@ -599,7 +599,7 @@ struct CCSamplerWorkspace
     σ::Vector{Int}                   # photon order permutation, length n
     out::Vector{Int}                 # sampled output modes, length n
     perm_full::Matrix{ComplexF64}    # (n−1) × n scratch holding A[out[1:k−1], σ[1:k]]
-    sub_buf::Matrix{ComplexF64}      # (n−1) × (n−1) scratch for ryser input
+    sub_buf::Matrix{ComplexF64}      # (n−1) × (n−1) scratch for permanent input
     v_perms::Vector{ComplexF64}      # length n: per of (k−1)×(k−1) submatrices
     weights::Vector{Float64}         # length m: per-mode unnormalized weight
 end
@@ -672,7 +672,7 @@ function cc_sample!(ws::CCSamplerWorkspace)
                     end
                     jj += 1
                 end
-                ws.v_perms[skip] = ryser(@view ws.sub_buf[1:(k - 1), 1:(k - 1)])
+                ws.v_perms[skip] = permanent(@view ws.sub_buf[1:(k - 1), 1:(k - 1)])
             end
         end
         # weights[i] = |Σ_j U[i, σ[j]] · v_perms[j]|²

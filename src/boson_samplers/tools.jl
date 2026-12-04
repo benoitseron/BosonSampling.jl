@@ -78,7 +78,7 @@ function LaplaceExpansion(perm_mat, full_mat)
     global v_perms = Vector{ComplexF64}(undef, s_perm)
 
     Threads.@threads for i in 1:s_perm
-        v_perms[i] = ryser(perm_mat[:,1:end .!= i])
+        v_perms[i] = permanent(perm_mat[:,1:end .!= i])
     end
 
     @simd for i in 1:s_full
@@ -104,7 +104,7 @@ end
 
 function collect_sub_mat_perm(U)
     sub_mat = [remove_row_col(U, [], [i]) for i in 1:size(U)[2]]
-    return [fast_glynn_perm(m) for m in sub_mat]
+    return [permanent(m) for m in sub_mat]
 end
 
 """

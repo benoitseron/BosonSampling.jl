@@ -237,20 +237,20 @@ vector_factorial(i::Input) = vector_factorial(i.r)
 vector_factorial(o::FockDetection) = vector_factorial(o.s)
 
 """
-	bosonic_amplitude(U, input_state, output_state, permanent=ryser)
-	process_amplitude(U, input_state, output_state, permanent=ryser)
+	bosonic_amplitude(U, input_state, output_state, permanent=MatrixPermanents.permanent)
+	process_amplitude(U, input_state, output_state, permanent=MatrixPermanents.permanent)
 
 Compute the probability amplitude to go from `input_state` to `output_state`
 through the interferomter `U` in the [`Bosonic`](@ref) case.
 """
-function bosonic_amplitude(U, input_state, output_state, permanent = ryser)
+function bosonic_amplitude(U, input_state, output_state, permanent = MatrixPermanents.permanent)
 
     """event amplitude"""
 
     permanent(scattering_matrix(U, input_state, output_state))/sqrt(vector_factorial(input_state) * vector_factorial(output_state))
 end
 
-function process_amplitude(U, input_state, output_state, permanent = ryser)
+function process_amplitude(U, input_state, output_state, permanent = MatrixPermanents.permanent)
 
 	bosonic_amplitude(U, input_state, output_state, permanent)
 end
@@ -276,21 +276,25 @@ function process_probability(U, input_state, output_state)
 end
 
 """
-	distinguishable_probability(U, input_state, output_state, permanent=ryser)
-	process_probability_distinguishable(U, input_state, output_state, permanent=ryser)
+	distinguishable_probability(U, input_state, output_state, permanent=MatrixPermanents.permanent)
+	process_probability_distinguishable(U, input_state, output_state, permanent=MatrixPermanents.permanent)
 
 Compute the probability to go from `input_state` to `output_state` through
 the interferomter `U` in the [`Distinguishable`](@ref) case.
 """
-function distinguishable_probability(U, input_state, output_state, permanent = ryser)
+function distinguishable_probability(U, input_state, output_state, permanent = MatrixPermanents.permanent)
 
 	"""distinguishable (or classical) process_probability"""
 
-	permanent(abs.(scattering_matrix(U, input_state, output_state)).^2)/(vector_factorial(input_state) * vector_factorial(output_state))
+	# Distinguishable photons leave independently: per(|M|²) sums over the n! maps from
+	# photons to output slots, and each assignment of photons to output modes appears
+	# Π s_k! times. Photons sharing an input mode are still distinguishable, so there is
+	# no input factor (unlike the bosonic case).
+	permanent(abs.(scattering_matrix(U, input_state, output_state)).^2)/vector_factorial(output_state)
 
 end
 
-function process_probability_distinguishable(U, input_state, output_state, permanent = ryser)
+function process_probability_distinguishable(U, input_state, output_state, permanent = MatrixPermanents.permanent)
 
 	#@warn "obsolete function, use distinguishable_probability or probability"
 

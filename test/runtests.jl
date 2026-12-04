@@ -3,6 +3,7 @@ using Plots
 using ProgressMeter
 using Distributions
 using Random
+import Combinatorics  # qualified: it also exports `Partition`
 using Test
 using ArgCheck
 using StatsBase
@@ -16,6 +17,9 @@ using JLD2
 using AutoHashEquals
 using LinearRegression
 using DataStructures
+
+# StatsBase also exports `sample!`; the tests mean BosonSampling's.
+const sample! = BosonSampling.sample!
 
 include("tools.jl")
 
@@ -166,29 +170,31 @@ include("tools.jl")
 		n = 7
 		r = 2
 
-		complete_interferometer = Matrix{ComplexF16}(I,n,n)
+		# Rows of U are inputs (see the Conventions page), so the circuit is the product
+		# of its elements in the order they are applied. A beam splitter on
+		# target_modes = [3, 1] has mode 3 as its first ("up") mode.
+		complete_interferometer = Matrix{ComplexF64}(I,n,n)
 		bottom_dft = Matrix{ComplexF64}(I,n,n)
 		bottom_dft[r+1:n, r+1:n] = fourier_matrix(n-r)
 		complete_interferometer *= bottom_dft
 
 		for top_mode in 1:r
-			complete_interferometer *= beam_splitter_modes(in_up=top_mode, in_down=top_mode+r, out_up=top_mode, out_down=top_mode+r,transmission_amplitude=sqrt(r/n), n=n)
+			complete_interferometer *= beam_splitter_modes(in_up=top_mode+r, in_down=top_mode, out_up=top_mode+r, out_down=top_mode,transmission_amplitude=sqrt(r/n), n=n)
 		end
 
-		complete_interferometer = transpose(complete_interferometer)
-
-		circuit = Circuit(n)
+		circuit = LosslessCircuit(n)
 		add_element!(circuit=circuit, interf=Fourier(n-r), target_modes=[i for i in r+1:n])
 		add_element!(circuit=circuit, interf=BeamSplitter(sqrt(r/n)), target_modes=[3,1])
 		add_element!(circuit=circuit, interf=BeamSplitter(sqrt(r/n)), target_modes=[4,2])
 
-		@test complete_interferometer == circuit.U
+		@test complete_interferometer ≈ circuit.U
+		@test is_unitary(circuit.U)
 
 	end
 
 
 	@testset "examples usage" begin
-		@test include("example_usage.jl")
+		include("example_usage.jl")
 	end
 
 	include("circuits_and_loss.jl")
@@ -200,5 +206,7 @@ include("tools.jl")
 	include("test_sample_multiple.jl")
 	include("test_clifford_sampler.jl")
 	include("one_way_function.jl")
+	include("permanents.jl")
+	include("samplers.jl")
 
 end

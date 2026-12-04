@@ -58,7 +58,7 @@ function objective(array, r, n)
 
     gram_matrix = M'*M
 
-    -abs(permanent_ryser(gram_matrix))
+    -abs(permanent(gram_matrix))
 
 end
 
@@ -69,7 +69,7 @@ function gradient_permanent!(G, array, n, r)
 
     for i = 1:n
         for j = 1:n
-            grad[i,j] = permanent_ryser(remove_row_col(A, i, j))
+            grad[i,j] = permanent(remove_row_col(A, i, j))
         end
     end
 

@@ -1,6 +1,7 @@
 module BosonSampling
 
-using Permanents
+import MatrixPermanents
+import MatrixPermanents: permanent # exported below with the package's own names
 using Plots
 using Test
 using Combinatorics
@@ -45,6 +46,8 @@ using ColorSchemes
 end
 
 include("special_matrices.jl")
+include("permanents/tensor_permanent.jl")
+include("permanents/hafnian.jl")
 include("matrix_tests.jl")
 include("proba_tools.jl")
 include("circuits/circuit_elements.jl")
@@ -96,7 +99,8 @@ include("distinguishability/parametrizations.jl")
 include("bunching/average_bins_occupied.jl")
 
 
-permanent = ryser
+
+export permanent
 
 for n in names(@__MODULE__; all=true)
     if Base.isidentifier(n) && n ∉ (Symbol(@__MODULE__), :eval, :include)

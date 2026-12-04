@@ -38,12 +38,15 @@ mutable struct LossyLoop<: Loop
     circuit::Circuit
     U::Union{Nothing, Matrix}
 
-    function LossyLoop(m, η, η_loss_bs, η_loss_lines, ϕ)
+    function LossyLoop(m, η, η_loss_bs, η_loss_lines, η_loss_source, ϕ)
         circuit =  build_loop(m, η, η_loss_bs, η_loss_lines, η_loss_source, ϕ)
-        new(m, η, η_loss_bs, η_loss_lines, ϕ, circuit, circuit.U)
+        new(m, η, η_loss_bs, η_loss_lines, η_loss_source, ϕ, circuit, circuit.U)
 
     end
 end
+
+# Without `η_loss_source` the source is lossless, as in `build_loop`.
+LossyLoop(m, η, η_loss_bs, η_loss_lines, ϕ) = LossyLoop(m, η, η_loss_bs, η_loss_lines, nothing, ϕ)
 
 LossParameters(::Type{LossyLoop}) = IsLossy()
 

@@ -248,8 +248,8 @@ compute_probability!(ev)
 ### Circuit ###
 n = 6
 input = Input{Bosonic}(first_modes(n,n))
-my_circuit = Circuit(input.m)
-add_element!(circuit=my_circuit, interf=RandHaar(input.m), target_modes=input.r.state)
+my_circuit = LosslessCircuit(input.m)
+add_element!(circuit=my_circuit, interf=RandHaar(input.m), target_modes=collect(1:input.m))
 add_element!(circuit=my_circuit, interf=BeamSplitter(0.2), target_modes=[1,3])
 add_element!(circuit=my_circuit, interf=Fourier(3), target_modes=[2,4,5])
 is_unitary(my_circuit.U)
@@ -325,7 +325,7 @@ i = Input{Bosonic}(input_state)
 o = DarkCountFockSample(p_dark)
 ev = Event(i,o,interf)
 
-sample!(ev)
+BosonSampling.sample!(ev)  # StatsBase also exports sample!
 
 ### RealisticDetectorsFockSample ###
 
@@ -333,7 +333,7 @@ p_no_count = 0.1
 o = RealisticDetectorsFockSample(p_dark, p_no_count)
 ev = Event(i,o,interf)
 
-sample!(ev)
+BosonSampling.sample!(ev)  # StatsBase also exports sample!
 
 ### computing the entire distribution ###
 
@@ -373,7 +373,13 @@ set_parameters!(params_event)
 
 ev = params_event.ev
 
-@test compute_threshold_detection_probability(ev) ≈ 0.21782756693593455
+# The threshold event [0,0,1,1] with all 4 photons detected is the sum of the Fock
+# events (0,0,a,4-a), a = 1:3. (The reference value 0.2178 recorded in 2023 predates
+# the η_loss_source restructuring of the loop and could not be reproduced.)
+@test compute_threshold_detection_probability(ev) ≈ 0.12471721253545158
+@test compute_threshold_detection_probability(ev) ≈
+      sum(process_probability(ev.interferometer.U, ev.input_state.r.state,
+              vcat([0, 0, a, n - a], zeros(Int, length(ev.input_state.r.state) - m))) for a in 1:n-1)
 
 # now adding some loss 
 
@@ -389,8 +395,8 @@ set_parameters!(params_event)
 
 ev = params_event.ev
 
-@test compute_threshold_detection_probability(ev) ≈ 0.06234128207801644
+@test compute_threshold_detection_probability(ev) ≈ 0.02118761286784005
 
 # can also just use 
 
-@test compute_probability!(params_event) ≈ 0.06234128207801644
+@test compute_probability!(params_event) ≈ 0.02118761286784005

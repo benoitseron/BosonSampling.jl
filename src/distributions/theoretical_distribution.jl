@@ -36,7 +36,7 @@ function theoretical_distribution(;input::Input, interf::Interferometer, i=nothi
         output_modes = fill_arrangement(event)
 
         if distinguishability == 1
-            return abs(ryser(M)).^2
+            return abs(permanent(M)).^2
         else
             W = Array{eltype(S)}(undef, (number_photons, number_photons, number_photons))
             for rr in 1:number_photons

@@ -34,7 +34,7 @@ in your file.
 
 ## Related package
 
-  The present package takes advantage of efficient computation of matrix permanent from [Permanents.jl](https://github.com/benoitseron/Permanents.jl.git).  
+  The present package computes matrix permanents with [MatrixPermanents.jl](https://github.com/randsley/MatrixPermanents.jl). Earlier versions used [Permanents.jl](https://github.com/benoitseron/Permanents.jl), from which the tensor permanent and the hafnian were moved into this package.  
 
 ## Authors & License
 
