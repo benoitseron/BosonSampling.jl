@@ -2,3 +2,6 @@ docs/build/
 data/generated_samples/
 Manifest.toml
 docs/Manifest.toml
+.DS_Store
+CLAUDE.local.md
+.claude/settings.local.json
