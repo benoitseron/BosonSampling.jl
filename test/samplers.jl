@@ -46,3 +46,9 @@ end
     end
 
 end
+
+@testset "scattershot_sampling" begin
+    # Unseen (input, output) pairs must count as zero rather than throw a KeyError
+    Random.seed!(1234)
+    @test scattershot_sampling(2, 4; N = 50) isa Plots.Plot
+end

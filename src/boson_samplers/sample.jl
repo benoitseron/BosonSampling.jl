@@ -138,7 +138,7 @@ function scattershot_sampling(n::Int, m::Int; N=1000, interf=nothing)
     end
 
     joint = sort([[in_[i],out_[i]] for i in 1:N])
-    res = counter(joint)
+    res = countmap(joint)
 
     k = collect(keys(res))
     k = reduce(hcat,k)'
@@ -149,7 +149,7 @@ function scattershot_sampling(n::Int, m::Int; N=1000, interf=nothing)
     M = zeros(length(k1),length(k2))
     for i in 1:length(k1)
         for j in 1:length(k2)
-            M[i,j] = res[[k1[i]',k2[j]']]
+            M[i,j] = get(res, [k1[i], k2[j]], 0)
         end
     end
 

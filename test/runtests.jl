@@ -8,15 +8,11 @@ using Test
 using ArgCheck
 using StatsBase
 using ColorSchemes
-using Interpolations
-using Dierckx
 using LinearAlgebra
 using PrettyTables
-using LaTeXStrings
 using JLD2
 using AutoHashEquals
 using LinearRegression
-using DataStructures
 
 # StatsBase also exports `sample!`; the tests mean BosonSampling's.
 const sample! = BosonSampling.sample!
