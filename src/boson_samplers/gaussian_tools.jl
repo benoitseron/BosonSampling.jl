@@ -84,9 +84,14 @@ with ``Q`` the Husimi covariance, ``A = X (I - Q^{-1})^*``, ``β = (α, \\bar α
 ``\\tilde A_n`` the matrix ``A`` with rows and columns repeated according to `pattern` and
 its diagonal replaced by the repeated ``γ = Q^{-1} \\bar β``. (These are the formulas of the
 references with `husimiQ_matrix`'s ordering of the Husimi covariance.)
-!!! note "Reference"
-    Hamilton et al., Phys. Rev. Lett. 119, 170501 (2017); Quesada et al., Phys. Rev. A
-    100, 022341 (2019).
+!!! note "References"
+    - N. Quesada et al., *Simulating realistic non-Gaussian state preparation*, Phys. Rev.
+      A 100, 022341 (2019), [doi:10.1103/PhysRevA.100.022341](https://doi.org/10.1103/PhysRevA.100.022341):
+      Fock matrix elements of mixed, displaced Gaussian states as loop hafnians.
+    - R. Kruse et al., *Detailed study of Gaussian boson sampling*, Phys. Rev. A 100,
+      032326 (2019), [doi:10.1103/PhysRevA.100.032326](https://doi.org/10.1103/PhysRevA.100.032326),
+      extending C. S. Hamilton et al., *Gaussian boson sampling*, Phys. Rev. Lett. 119,
+      170501 (2017), [doi:10.1103/PhysRevLett.119.170501](https://doi.org/10.1103/PhysRevLett.119.170501).
 """
 function gbs_probability(V::AbstractMatrix, R::AbstractVector, pattern::AbstractVector{<:Integer})
     m = length(pattern)
