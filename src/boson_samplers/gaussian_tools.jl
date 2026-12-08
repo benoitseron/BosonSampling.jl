@@ -108,7 +108,7 @@ function gbs_probability(V::AbstractMatrix, R::AbstractVector, pattern::Abstract
     end
 
     prefactor = exp(-(transpose(β) * Qinv * conj(β)) / 2) / sqrt(det(Q))
-    return real(prefactor * hafnian(An; loop = true) / prod(factorial.(big.(pattern))))
+    return Float64(real(prefactor * hafnian(An; loop = true) / prod(factorial.(big.(pattern)))))
 end
 
 """
