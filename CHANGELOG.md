@@ -42,6 +42,8 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   clicks as there are input modes holding a Gaussian state (it was 1), like the
   photon-number-resolving case, and `thinning` defaults to 10 (it was 100).
 - `cliffords_sampler` sorts its sample in place. (#74)
+- README and docs home page: Gaussian boson sampling listed, a quick-start example, the
+  citation as a corrected BibTeX entry with its DOI, and a CI badge.
 
 ### Fixed
 
