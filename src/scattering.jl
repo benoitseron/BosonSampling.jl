@@ -180,7 +180,7 @@ Return the submatrix of `U` whose rows and columns are respectively defined by
 `input_state` and `output_state`.
 
 !!! note "Reference"
-	[http://arxiv.org/abs/quant-ph/0406127v1](http://arxiv.org/abs/quant-ph/0406127v1)
+	[https://arxiv.org/abs/quant-ph/0406127v1](http://arxiv.org/abs/quant-ph/0406127v1)
 """
 function scattering_matrix(U::Matrix, input_state::Vector{Int}, output_state::Vector{Int})
 
@@ -190,7 +190,7 @@ function scattering_matrix(U::Matrix, input_state::Vector{Int}, output_state::Ve
     output_state = output occupation number vector (r[i] is the number of photons in the ith output)
     n photons
 
-    follows http://arxiv.org/abs/quant-ph/0406127v1
+    follows https://arxiv.org/abs/quant-ph/0406127v1
     """
 
 
