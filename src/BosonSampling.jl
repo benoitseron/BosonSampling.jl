@@ -71,6 +71,7 @@ include("boson_samplers/methods.jl")
 include("boson_samplers/metropolis_sampler.jl")
 include("boson_samplers/noisy_sampler.jl")
 include("boson_samplers/sample.jl")
+include("boson_samplers/gaussian_tools.jl")
 include("boson_samplers/gaussian_sampler.jl")
 include("boson_samplers/one_way_function.jl")
 

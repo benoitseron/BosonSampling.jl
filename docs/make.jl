@@ -40,6 +40,7 @@ makedocs(
                 "Certification" => "functions/bayesian.md",
                 "Bunching" => "functions/bunching.md",
                 "Distributions" => "functions/distributions.md",
+                "Gaussian states" => "functions/gaussian.md",
                 "Partitions" => "functions/partitions.md",
                 "Permanents" => "functions/permanents.md",
                 "Permanent conjectures" => "functions/permanent_conjectures.md",

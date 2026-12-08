@@ -11,13 +11,28 @@
 Compute the hafnian or the loop-hafnian of a symmetric matrix using the trace algorithm.
 source: Marek Cygan and Marcin Pilipczuk. Faster exponential-time algorithms in
 graphs of bounded average degree. Information and Computation, 243:75–85, 2015.
+
+`A` may be real or complex, of any size: the hafnian of an empty matrix is 1, and that of
+an odd-sized matrix is 0 (no perfect matching), while its loop hafnian is computed by
+adding a vertex that can only be matched with itself. A matrix that is symmetric up to
+rounding errors is accepted and symmetrized.
 """
 function hafnian(A::AbstractMatrix; loop=false)
 
-    @argcheck issymmetric(A)
+    N = LinearAlgebra.checksquare(A)
+    tol = sqrt(eps(real(float(eltype(A)))))
+    @argcheck isapprox(A, transpose(A); rtol = tol, atol = tol) "A must be symmetric"
+    A = (A + transpose(A)) / 2
+
+    N == 0 && return one(eltype(A))
+    if isodd(N)
+        loop || return zero(eltype(A))
+        # the extra vertex has no edges and a self-loop of weight 1
+        A = [A zeros(eltype(A), N, 1); zeros(eltype(A), 1, N) one(eltype(A))]
+        N += 1
+    end
 
     haf = 0
-    N = LinearAlgebra.checksquare(A)
     n = div(N,2)
     v = diag(A)
 
@@ -45,7 +60,7 @@ function hafnian(A::AbstractMatrix; loop=false)
 
         B = A[idx,idx]
         v_b = v[idx]
-        G = vx[idx]'
+        G = transpose(vx[idx])
         e_ = eigvals(B)
 
         function f(l::Int)
@@ -55,7 +70,8 @@ function hafnian(A::AbstractMatrix; loop=false)
                 for i in 1:l-1
                     Gl *= B
                 end
-                return sum(e_.^l)/(2l) + dot(Gl,v_b)/2
+                # vxᵀ B^(l-1) v, without complex conjugation
+                return sum(e_.^l)/(2l) + (Gl * v_b)/2
             else
                 return sum(e_.^l)/(2l)
             end

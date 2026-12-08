@@ -6,7 +6,25 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Exact output probabilities of Gaussian states, pure or mixed and displaced or not:
+  `gbs_probability` for photon-number-resolving detectors and `gbs_click_probability`
+  for threshold detectors, with `vacuum_probability`. They are checked against a direct
+  simulation in Fock space. (#66)
+- `apply_interferometer` applies a unitary or lossy interferometer to a covariance matrix
+  and displacement; `xxpp_state`, `xxpp_order`, `complex_displacement` and
+  `passive_symplectic` convert between conventions. The conventions are listed in
+  `src/boson_samplers/gaussian_tools.jl` and on the new "Gaussian states" docs page.
+
 ### Fixed
+
+- `hafnian(A; loop = true)` was wrong for complex matrices with a nonzero diagonal (its
+  loop terms were complex-conjugated), failed for odd sizes and for the empty matrix,
+  and rejected matrices that are symmetric only up to rounding errors. (#66)
+- `CoherentState` and `ThermalState` used ħ = 1 (vacuum covariance I/2) while
+  `VacuumState` and `SingleModeSqueezedVacuum` use ħ = 2 (vacuum covariance I), so inputs
+  mixing them had a wrong covariance matrix. All now use ħ = 2.
 
 - `rand_haar`, and so `RandHaar`, did not sample from the Haar measure: the QR factor `Q`
   was used without correcting its column phases, so for example `Re U[1,1]` was always
