@@ -171,9 +171,7 @@ function corrected_clifford_algorithm(A::Matrix{ComplexF64}, n::Int)
         push!(r, x)
     end
     
-    # Sort and return
-    z = sort(r)
-    return z
+    return sort!(r)
 end
 
 # Helper functions for the corrected algorithm

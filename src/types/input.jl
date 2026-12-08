@@ -327,9 +327,10 @@ at_most_one_photon_per_bin(input::Input) = at_most_one_photon_per_bin(input.r)
 
 """
     GaussianInput{T<:Gaussian}
-    GaussianInput{T}(r::ModeOccupation, squeezing_parameters::Vector, source_transmission::Union{Vector, Nothing})
+    GaussianInput{SingleModeSqueezedVacuum}(r::ModeOccupation, squeezing_parameters::Vector)
+    GaussianInput{CoherentState}(r::ModeOccupation, displacement_parameters::Vector)
 
-Input state made off Gaussian states at the entrance of the interferometer.
+Input state made of Gaussian states at the entrance of the interferometer.
 Models of partial distinguishability for Gausian states being of different nature than those for Fock states,
 we distinct input of [`Bosonic`](@ref) Fock states with indistinguishable Gaussian states.
 
@@ -338,6 +339,9 @@ we distinct input of [`Bosonic`](@ref) Fock states with indistinguishable Gaussi
     the object is the same, the mode occuputation here as to be understood as a "boolean"
     where the value `0` tells us that the mode is fed with the vacuum while `1`
     states that the mode contains a Gaussian state of type `T`.
+
+The parameter vector has one entry per mode (`r.m` entries);
+entries for vacuum modes are ignored.
 """
 struct GaussianInput{T<:Gaussian}
 
@@ -361,6 +365,7 @@ struct GaussianInput{T<:Gaussian}
 
     function GaussianInput{CoherentState}(r::ModeOccupation, displacement_parameters::Vector)
 
+        @argcheck length(displacement_parameters) == r.m "one displacement parameter per mode is needed: got $(length(displacement_parameters)) for $(r.m) modes"
         r.state[1] == 1 ? sq = CoherentState(displacement_parameters[1]) : sq = VacuumState()
         cov = sq.covariance_matrix
         R = sq.displacement
@@ -378,10 +383,7 @@ struct GaussianInput{T<:Gaussian}
             cov = direct_sum(cov, sigma)
         end
 
-        return new{CoherentState}(r, r.n, r.m, R, cov, displacement_parameters, nothing, nothing, nothing)
-
-
-        return new{ThermalState}(r, r.n, r.m, R, cov, nothing, displacement_parameters, nothing, nothing)
+        return new{CoherentState}(r, r.n, r.m, R, cov, displacement_parameters, nothing, nothing)
 
     end
 
@@ -415,6 +417,7 @@ struct GaussianInput{T<:Gaussian}
 
     function GaussianInput{SingleModeSqueezedVacuum}(r::ModeOccupation, squeezing_parameters::Vector)
 
+        @argcheck length(squeezing_parameters) == r.m "one squeezing parameter per mode is needed: got $(length(squeezing_parameters)) for $(r.m) modes"
         r.state[1] == 1 ? sq = SingleModeSqueezedVacuum(squeezing_parameters[1]) : sq = VacuumState()
         cov = sq.covariance_matrix
         R = sq.displacement
