@@ -4,7 +4,7 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-08
 
 ### Added
 
@@ -56,13 +56,12 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   variable and a missing field). It is replaced by `bunching_probability_brute_force`,
   which sums the output probabilities for any input; the old name is deprecated.
 - `GeneralLossInterferometer` could not be constructed, and its matrix was the transpose
-  of the documented `V * Diagonal(η) * W`. It now accepts any real vector `η`.
-  (#97)
+  of the documented `V * Diagonal(η) * W`. It now accepts any real vector
+  `η`. (#97)
 - `virtual_interferometer_uniform_loss(interf::Interferometer, η)` ignored `η`.
 - The docstrings of `UniformLossInterferometer` and `GeneralLossInterferometer` called
   `η` a transmissivity; it is a transmission amplitude (survival probability `η^2`), as
   for the circuit elements. (#94)
-
 - `hafnian(A; loop = true)` was wrong for complex matrices with a nonzero diagonal (its
   loop terms were complex-conjugated), failed for odd sizes and for the empty matrix,
   and rejected matrices that are symmetric only up to rounding errors. (#66)
