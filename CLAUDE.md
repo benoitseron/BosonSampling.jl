@@ -10,7 +10,9 @@
   registered in General, so no `[sources]` entry is needed.
 - **Tests:** `julia +release --project=. -e 'using Pkg; Pkg.test()'` (about 1 minute,
   ~9000 tests). Run on both versions before pushing. CI (`.github/workflows/ci.yml`) runs
-  lts and 1 on Ubuntu and macOS, plus the docs build.
+  lts and 1 on Ubuntu, plus the docs build. macOS (Julia 1) runs only on pushes to main,
+  tags, the weekly schedule and manual runs, because hosted macOS runners are often
+  unavailable; a pull request's checks are Ubuntu and docs only.
 - **Docs:** `julia --project=docs -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate(); include("docs/make.jl")'`.
   Deployed from `main` with `GITHUB_TOKEN`.
 - **Convention:** rows of `U` are inputs, columns are outputs: `U[j, k]` is the amplitude
