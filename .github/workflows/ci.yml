@@ -4,7 +4,6 @@ on:
     branches:
       - main
       - master
-      - matrixpermanents
     tags: ['*']
   pull_request:
   workflow_dispatch:
@@ -28,16 +27,16 @@ jobs:
         os:
           - ubuntu-latest
           - macOS-latest
+        # macOS runners are scarce: test macOS on the current Julia only.
+        exclude:
+          - version: 'lts'
+            os: macOS-latest
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2
         with:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
-      # Julia < 1.11 ignores [sources] in Project.toml, so add MatrixPermanents by URL
-      # until it is registered.
-      - name: Add MatrixPermanents (Julia < 1.11)
-        run: julia --project=. -e 'VERSION < v"1.11" && (using Pkg; Pkg.add(url = "https://github.com/randsley/MatrixPermanents.jl"))'
       - uses: julia-actions/julia-buildpkg@v1
       - uses: julia-actions/julia-runtest@v1
         with:
