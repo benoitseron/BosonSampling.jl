@@ -46,6 +46,7 @@ makedocs(
                 "Distributions" => "functions/distributions.md",
                 "Experimental data" => "functions/experiments.md",
                 "Gaussian states" => "functions/gaussian.md",
+                "Gram-matrix tomography" => "functions/gram_tomography.md",
                 "Partitions" => "functions/partitions.md",
                 "Permanents" => "functions/permanents.md",
                 "Permanent conjectures" => "functions/permanent_conjectures.md",

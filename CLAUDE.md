@@ -27,6 +27,12 @@
 - **Not part of the package:** `src/main.jl`, `src/**/dev/`, `*_example_usage.jl`,
   `*_dev.jl`, `packages_loop.jl` and similar scripts are not included by the module. Only
   files reached from `include(...)` in `src/BosonSampling.jl` are package code.
+- **GramTomography** (`src/gram_tomography/`) is a submodule, loaded with
+  `using BosonSampling.GramTomography`; it exports only its entry points, and the rest is
+  reached as `GramTomography.name`. Its conventions (no conjugate in Bargmann products,
+  the tree-gauge phase sign, the manuscript's rows-are-outputs unitary) are in the module
+  docstring; read them before touching that code. Equation numbers refer to the
+  Gram-matrix tomography manuscript (in preparation).
 - **Reference values in tests** must be reproducible: seed random inputs, or check
   properties that hold for every draw.
 - **Releases:** bump `version` in Project.toml and date CHANGELOG.md, then comment

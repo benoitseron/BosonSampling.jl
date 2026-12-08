@@ -99,6 +99,8 @@ include("experiments/coincidences.jl")
 include("distinguishability/parametrizations.jl")
 include("bunching/average_bins_occupied.jl")
 
+include("gram_tomography/GramTomography.jl")
+
 
 
 export permanent
