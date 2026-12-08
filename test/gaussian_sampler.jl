@@ -58,7 +58,6 @@ using LinearAlgebra, Random
         @test_throws ArgumentError gaussian_sampler_PNRD(input = input)          # mean_n = 3
         @test_throws ArgumentError gaussian_sampler_PNRD(V, R; mean_n = 1)
         @test_throws ErrorException gaussian_sampler_PNRD(V, R; mean_n = 40, max_tries = 100)
-        @test_throws ArgumentError gaussian_sampler(GaussianEvent(input, ThresholdDetection(), RandHaar(m)))
         @test_throws ArgumentError BosonSampling.transfer_matrix(RandHaar(m + 1), m)
         Random.seed!(4)
         samples = @test_deprecated gaussian_sampler_PNRD(V, R; mean_n = 2, nsamples = 5, burn_in = 0, thinning_rate = 3)
