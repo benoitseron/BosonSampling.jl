@@ -126,6 +126,14 @@ end
 # 	println("proba_params: ", ev.proba_params)
 # end
 
+"""
+    GaussianEvent(input::GaussianInput, measurement, interferometer = nothing)
+
+A Gaussian boson sampling experiment: the Gaussian `input` state, sent through
+`interferometer` (an [`Interferometer`](@ref), unitary or lossy) if one is given, and
+measured with `measurement`: `FockSample()` for photon-number-resolving detectors or
+`ThresholdDetection()` for threshold detectors. Sample it with [`gaussian_sampler`](@ref).
+"""
 struct GaussianEvent{TIn<:Gaussian, TOut<:OutputMeasurementType}
 
 	input_state::GaussianInput{TIn}
