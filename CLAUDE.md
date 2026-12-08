@@ -1,5 +1,41 @@
 # BosonSampling.jl Package Structure and Usage Guide
 
+## Development (read first)
+
+- **Julia versions:** supported and tested on 1.10 (LTS) and the current release. Use
+  `julia +lts` and `julia +release`.
+- **Permanents** come from [MatrixPermanents.jl](https://github.com/randsley/MatrixPermanents.jl):
+  `permanent` is `MatrixPermanents.permanent`, re-exported. `hafnian`, `ryser_tensor` and
+  `naive_tensor` live in `src/permanents/` (moved from Permanents.jl). MatrixPermanents is
+  registered in General, so no `[sources]` entry is needed.
+- **Tests:** `julia +release --project=. -e 'using Pkg; Pkg.test()'` (about 1 minute,
+  ~9000 tests). Run on both versions before pushing. CI (`.github/workflows/ci.yml`) runs
+  lts and 1 on Ubuntu and macOS, plus the docs build.
+- **Docs:** `julia --project=docs -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate(); include("docs/make.jl")'`.
+  Deployed from `main` with `GITHUB_TOKEN`.
+- **Convention:** rows of `U` are inputs, columns are outputs: `U[j, k]` is the amplitude
+  from input `j` to output `k`, and circuit elements compose left to right in the order
+  they are applied. The Clifford & Clifford paper uses the transpose; see
+  `cliffords_sampler`. Test samplers on random (non-symmetric) interferometers: a
+  symmetric one such as the Fourier matrix cannot detect a transpose error.
+- **Exports:** the module exports every name it defines (loop at the end of
+  `src/BosonSampling.jl`). In tests this clashes with `StatsBase.sample!` and
+  `Combinatorics.Partition`; `test/runtests.jl` binds `sample!` and imports Combinatorics
+  qualified. Keep it that way.
+- **Not part of the package:** `src/main.jl`, `src/**/dev/`, `*_example_usage.jl`,
+  `*_dev.jl`, `packages_loop.jl` and similar scripts are not included by the module. Only
+  files reached from `include(...)` in `src/BosonSampling.jl` are package code.
+- **Reference values in tests** must be reproducible: seed random inputs, or check
+  properties that hold for every draw.
+- **Releases:** bump `version` in Project.toml and date CHANGELOG.md, then comment
+  `@JuliaRegistrator register` on the commit. The `DOCUMENTER_KEY` deploy key is dead, so
+  TagBot runs with `GITHUB_TOKEN` only: if the release commit changes anything in
+  `.github/workflows` since the last tag, TagBot cannot push the tag; tag it by hand
+  (`git tag -a vX.Y.Z <sha> -m 'vX.Y.Z' && git push upstream vX.Y.Z`) and create the GitHub
+  release. A tag TagBot does create does not trigger CI, so build the stable docs with
+  `gh workflow run ci.yml --ref vX.Y.Z`. Restore the `ssh:` input in TagBot.yml once a new
+  deploy key exists.
+
 ## Overview
 
 BosonSampling.jl is a comprehensive Julia package for simulating boson sampling experiments with various physical effects including loss, partial distinguishability, and realistic detector imperfections. The package provides efficient algorithms for sampling and probability calculations, along with validation and certification tools for quantum advantage demonstrations.
@@ -9,9 +45,9 @@ BosonSampling.jl is a comprehensive Julia package for simulating boson sampling 
 ### Core Dependencies
 
 The package builds on several key Julia packages:
-- **Mathematical**: `Permanents`, `LinearAlgebra`, `PolynomialRoots`, `Roots`
+- **Mathematical**: `MatrixPermanents`, `LinearAlgebra`, `PolynomialRoots`, `Roots`
 - **Statistical**: `Statistics`, `StatsBase`, `Distributions`, `HypothesisTests`
-- **Data & I/O**: `CSV`, `DataFrames`, `JLD`, `DelimitedFiles`
+- **Data & I/O**: `CSV`, `DataFrames`, `JLD2`, `DelimitedFiles`
 - **Visualization**: `Plots`, `PrettyTables`, `Luxor`, `ColorSchemes`
 - **Performance**: `BenchmarkTools`, `ProgressMeter`, `ProgressBars`
 - **Optimization**: `Optim`
@@ -22,7 +58,8 @@ The package builds on several key Julia packages:
 BosonSampling.jl/
 ├── src/
 │   ├── BosonSampling.jl          # Main module with exports
-│   ├── main.jl                   # Core functionality
+│   ├── main.jl                   # Development script (not included by the module)
+│   ├── permanents/              # hafnian, tensor permanents (from Permanents.jl)
 │   ├── types/                    # Type definitions
 │   │   ├── types.jl             # All type includes
 │   │   ├── input.jl             # Input state types
@@ -110,8 +147,7 @@ Hadamard(m)                   # Hadamard matrix (m must be power of 2)
 # User-defined unitary
 UserDefinedInterferometer(U)   # Custom m×m unitary matrix U
 
-# With loss (trait-based)
-add_loss(interferometer, η)    # Add uniform loss with efficiency η
+# With loss: see LossyCircuit, LossyBeamSplitter, LossyLine and LossyLoop
 ```
 
 ### 4. Events (`src/types/events.jl`)
@@ -249,9 +285,9 @@ sample = cliffords_sampler(input=input_state, interf=interferometer)
 ```
 
 **Features:**
-- Fixes bias from original Clifford & Clifford algorithm
-- Efficient permanent calculation using Ryser algorithm
-- Handles repeated rows with proper multiplicities
+- Clifford & Clifford (2018) exact sampling, transposing `U` to this package's convention
+- Permanents via `MatrixPermanents.permanent`
+- Handles input modes holding several photons
 
 ### 2. Classical Sampler
 
@@ -288,10 +324,11 @@ Includes various physical imperfections:
 # Setup noisy sampling
 ev = Event(input, FockSample(), interf)
 
-# With loss and dark counts
+# With loss
 η = 0.9
-p_dark = 0.01
-sample!(ev, η, p_dark)
+sample!(ev, η)
+
+# Dark counts: use a DarkCountFockSample output (see above)
 ```
 
 ## Advanced Features
@@ -310,7 +347,7 @@ partition = [[1, 2], [3, 4], [5, 6]]
 (indexes, probs) = compute_probabilities_partition(interf, partition, input)
 
 # Event-based partition measurement
-part_event = Event(input, PartitionCountsOutput(partition), interf)
+part_event = Event(input, PartitionCountsAll(partition), interf)
 compute_probability!(part_event)
 ```
 
@@ -362,7 +399,7 @@ visualize_proba(input, specific_output, prob_data)
 ## Performance Considerations
 
 ### Algorithm Complexity
-- **Clifford's Algorithm**: O(n²m + permanent calculation)
+- **Clifford's Algorithm**: O(n² 2ⁿ + m n²) per sample (naive version O(m n 3ⁿ))
 - **Classical Sampler**: O(nm)  
 - **Partial Distinguishability**: O(k^n) where k is interference order
 - **Partition Methods**: Scale better than full distributions for large m
@@ -370,7 +407,7 @@ visualize_proba(input, specific_output, prob_data)
 ### Optimization Tips
 1. **Use appropriate input types**: Automatic dispatch to optimal algorithms
 2. **Partition analysis**: More efficient than full distributions for large systems
-3. **Permanent calculation**: Ryser algorithm is default (fastest for moderate sizes)
+3. **Permanent calculation**: `MatrixPermanents.permanent` chooses the method; pass `method = ...` to override
 4. **Memory management**: Use `clean_proba` and `clean_pdf` for numerical stability
 
 ### Benchmarking
@@ -405,6 +442,7 @@ tvd_distance = tvd(histogram(samples_b), histogram(samples_d))
 ```
 
 ### 2. Device Characterization
+Illustrative only: `collect_experimental_samples` stands for your own data loading.
 ```julia
 # Measure interferometer with known input
 known_input = Input{Bosonic}(first_modes(n, m))
@@ -447,8 +485,8 @@ plot(η_values, tvd_vs_loss, xlabel="Loss parameter η", ylabel="TVD from lossle
 # Validate unitary matrix
 @assert is_unitary(U, atol=1e-10) "Matrix must be unitary"
 
-# Validate Gram matrix  
-@assert is_gram_matrix(S) "Matrix must be positive semi-definite"
+# Validate Gram matrix
+@assert is_a_gram_matrix(S) "Matrix must be positive semi-definite"
 
 # Validate probabilities
 clean_prob = clean_proba(probability_value)  # Handles numerical errors
@@ -458,7 +496,7 @@ normalized_dist = clean_pdf(distribution)    # Normalizes and validates
 ### Common Errors and Solutions
 
 1. **Non-unitary interferometer**: Use `is_unitary()` to check matrices
-2. **Invalid Gram matrix**: Ensure positive semi-definite for partial distinguishability
+2. **Invalid Gram matrix**: Ensure positive semi-definite (`is_a_gram_matrix`) for partial distinguishability
 3. **Probability normalization**: Use `clean_pdf()` for numerical issues
 4. **Mode conservation**: Check input/output photon numbers match (with loss)
 
