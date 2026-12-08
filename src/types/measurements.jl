@@ -1,5 +1,13 @@
 ### measurements ###
 
+"""
+    OutputMeasurementType
+
+Supertype of the output measurements of an [`Event`](@ref): for instance
+[`FockDetection`](@ref) (a given output pattern), [`FockSample`](@ref) (a sample to be
+drawn), [`PartitionCount`](@ref) and [`PartitionCountsAll`](@ref) (photon counts in a
+partition of the output modes), or [`ThresholdDetection`](@ref).
+"""
 abstract type OutputMeasurementType end
 
 """
@@ -103,7 +111,6 @@ Measuring the probability of getting a specific count for a given partition `par
     Fields:
         - part_occupancy::PartitionOccupancy
 """
-
 struct PartitionCount <: OutputMeasurementType
     part_occupancy::PartitionOccupancy
     PartitionCount(part_occupancy::PartitionOccupancy) = new(part_occupancy)
@@ -226,7 +233,14 @@ end
 
 StateMeasurement(::Type{PartitionSample}) = PartitionMeasurement()
 
+"""
+    ThresholdDetection()
+    ThresholdDetection(s::Vector{Int64})
 
+Threshold (click / no-click) detection, used for Gaussian boson sampling
+([`GaussianEvent`](@ref)). `s` holds the click pattern, one entry per mode, once it is
+known.
+"""
 mutable struct ThresholdDetection <: OutputMeasurementType
     s::Union{Vector{Int64}, Nothing}
     ThresholdDetection() = new(nothing)

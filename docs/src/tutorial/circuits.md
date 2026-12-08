@@ -1,15 +1,20 @@
 # Circuit
 
-`BosonSampling.jl` allows you to build circuits made of the available [`Interferometer`](@ref)s
-and [`UserDefinedInterferometer`](@ref)s.
+`BosonSampling.jl` allows you to build circuits made of the available [`Interferometer`](@ref)s,
+including [`UserDefinedInterferometer`](@ref)s.
 
-The first step is to define an empty circuit that will acts on `m=6` modes
+The first step is to define an empty circuit that acts on `m = 6` modes, with
+[`LosslessCircuit`](@ref) (see [`LossyCircuit`](@ref) for circuits with loss)
 
-    julia> my_circuit = Circuit(6);
+    julia> my_circuit = LosslessCircuit(6)
     Interferometer :
 
-    Type : Circuit
+    Type : LosslessCircuit
     m : 6
+    U :
+    nothing
+
+Its matrix is `nothing` until a first element is added.
 
 Next, we add one by one the components of the circuit, precising on which modes the
 newly added component acts, by using [`add_element!`](@ref)
@@ -49,17 +54,11 @@ Finally, the components of the circuit can also be retrieved via the field `.cir
 
     julia> my_circuit.circuit_elements
     3-element Vector{Interferometer}:
-    Interferometer :
+     Interferometer :
 
     Type : Fourier
     m : 4
-    Interferometer :
-
-    Type : BeamSplitter
-    m : 2
-    Interferometer :
-
-    Type : RandHaar
-    m : 6
+    U :
+    ⋮
 
 that are stored in a `Vector{Interferometer}`.     

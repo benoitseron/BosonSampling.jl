@@ -3,7 +3,7 @@
 This tutorial will introduce you to the definition of the building blocks for your
 boson sampling experiment. The general workflow for a simple simulation is to define
 an [`Input`](@ref) that enters into a [`Interferometer`](@ref) and ask what is the
-probability to get a defined [`OutputMeasurement`](@ref).
+probability to get a defined output measurement ([`OutputMeasurementType`](@ref)).
 
 They are linked together through an [`Event`](@ref) type, which holds the respective probabilities. As the computation of probabilities is often the most time consuming step, you need to explicitly ask for it through [`compute_probability!`](@ref) which updates the [`EventProbability`](@ref) data.
 
@@ -141,9 +141,9 @@ possible to define our own unitary by resorting to the type [`UserDefinedInterfe
      │  0+1im │  0+0im │
      └────────┴────────┘
 
-## OutputMeasurement
+## Output measurements
 
-Now consider what you want to observe, in this numerical experiment. If looking at the case of a single output, we would use an [`OutputMeasurement`](@ref) type called [`FockDetection`](@ref). Other types are currently defined such as [`PartitionCount`](@ref), which would evaluate the probability of finding a photon count in a partition of the output modes.
+Now consider what you want to observe, in this numerical experiment. If looking at the case of a single output, we would use the [`OutputMeasurementType`](@ref) called [`FockDetection`](@ref). Other types are currently defined such as [`PartitionCount`](@ref), which would evaluate the probability of finding a photon count in a partition of the output modes.
 
 Similarly to the definition of the [`Input`](@ref), it is also possible to define an output configuration from a [`ModeOccupation`](@ref)
 
@@ -210,12 +210,12 @@ Julia allows to define functions that act on new types, such as [`ModeOccupation
 
 This allows to intuitively act on custom types. For instance, two [`ModeOccupation`](@ref) can see their state summed by simply using `+`
 
-    n=3
-    m=4
-    s1 = ModeOccupation([1,2,3,4])
-    s2 = ModeOccupation([1,0,1,0])
+    julia> n = 3;
+    julia> m = 4;
+    julia> s1 = ModeOccupation([1,2,3,4]);
+    julia> s2 = ModeOccupation([1,0,1,0]);
 
     julia> s1+s2
     state = [2, 2, 4, 4]
 
-Some functions of interest are [`zeros(mo::ModeOccupation)`](@ref), [`Base.cat(s1::ModeOccupation, s2::ModeOccupation)`](@ref) for instance.
+Some functions of interest are [`zeros`](@ref Base.zeros(::ModeOccupation)) and [`cat`](@ref Base.cat(::ModeOccupation, ::ModeOccupation)) for instance.

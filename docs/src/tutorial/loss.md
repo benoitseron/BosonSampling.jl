@@ -6,25 +6,21 @@ Loss can be incorporated through [`BeamSplitter`](@ref)'s sending photons with s
 
 In general, the function [`to_lossy`](@ref) converts physical `m`-mode objects into their `2m`-modes counterpart fitting the above model. For instance
 
-    julia> n=3
-    m=4
+    julia> n = 3; m = 4;
 
-    first_modes(n,m)
+    julia> first_modes(n,m)
     state = [1, 1, 1, 0]
 
-    to_lossy(first_modes(n,m))
+    julia> to_lossy(first_modes(n,m))
     state = [1, 1, 1, 0, 0, 0, 0, 0]
 
-    # creating a Subset:
-    Subset(first_modes(n,m))
+    julia> Subset(first_modes(n,m))   # creating a Subset
     subset = [1, 2, 3]
 
-    # expanding it doesn't change the Subset
-    to_lossy(Subset(first_modes(n,m)))
+    julia> to_lossy(Subset(first_modes(n,m)))   # expanding it doesn't change the Subset
     subset = [1, 2, 3]
 
-    # but it is now of the correct size
-    to_lossy(Subset(first_modes(n,m))).m
+    julia> to_lossy(Subset(first_modes(n,m))).m   # but it is now of the correct size
     8
 
 ## Conventions
@@ -33,7 +29,7 @@ Each circuit element, such as [`BeamSplitter`](@ref) and [`PhaseShift`](@ref) ca
 
 ## Lossy interferometers
 
-The inclusion of loss creates bigger [`Interferometer`](@ref)'s, but half of their modes are not physical. For this reason, we use the subtype [`LossyInterferometer`](@ref).
+The inclusion of loss creates bigger [`Interferometer`](@ref)'s, but half of their modes are not physical. Lossy interferometers, such as [`UniformLossInterferometer`](@ref), therefore carry both their physical `m`-mode matrix and the virtual `2m`-mode one.
 
 The fields are named in such a way that all computations can be done without changes, as if we now used a `2m*2m` lossless interferometer. The physical quantities are labelled accordingly such as `m_real` and `U_physical`.
 
@@ -41,9 +37,9 @@ The fields are named in such a way that all computations can be done without cha
 
 Let us now discuss the various lossy elements available.
 * [`UniformLossInterferometer`](@ref) : This simplest model is one where photons have an identical chance of being lost.
-* [`GeneralLossInterferometer`](@ref) This is a generic model as described in ...
-* Lossy circuit elements : When constructing a [`Circuit`](@ref) from elements, each element has its own loss characteristics. We also introduce lines, representing for instance optical fibers that have no interaction but can still be lossy.
+* [`GeneralLossInterferometer`](@ref): two unitaries `V` and `W` with a layer of mode-dependent loss between them.
+* Lossy circuit elements : When constructing a [`LossyCircuit`](@ref) from elements, each element has its own loss characteristics. We also introduce lines, representing for instance optical fibers that have no interaction but can still be lossy.
 
 ## Circuits
 
-When using `circuit_elements` to construct a lossy interferometer, the loss channel associated to mode `i` will always be mode `m+i`. Therefore, doing
+When using `circuit_elements` to construct a lossy interferometer, the loss channel associated with mode `i` is always mode `m+i`. The `2m`-mode matrix of the circuit can therefore be used directly, as for a lossless interferometer, and the photons found in modes `m+1` to `2m` are those that were lost.

@@ -1,3 +1,5 @@
+# Distributions
+
 ```@autodocs
 Modules = [BosonSampling]
 Pages = ["distribution.jl"]

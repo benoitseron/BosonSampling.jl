@@ -1,24 +1,24 @@
-import Pkg
-Pkg.add("Documenter")
 using Documenter, BosonSampling
-push!(LOAD_PATH, "./src")
 
-DocMeta.setdocmeta!(BosonSampling, :DocTestSetup, :(using MyPackage); recursive=true)
+DocMeta.setdocmeta!(BosonSampling, :DocTestSetup, :(using BosonSampling); recursive=true)
 
 makedocs(
     source = "./src/",
     sitename = "BosonSampling.jl",
+    repo = Remotes.GitHub("benoitseron", "BosonSampling.jl"),
     modules = [BosonSampling],
     authors = "Benoit Seron, Antoine Restivo",
-    format = Documenter.HTML(prettyurls=false, sidebar_sitename=false),
+    format = Documenter.HTML(prettyurls=false, sidebar_sitename=false, edit_link="main"),
     doctest = false,
     pages = [
-        "About" => "about.md",
+        "Home" => "index.md",
+        "Conventions" => "conventions.md",
         "Tutorials" => Any[
                 "Installation" => "tutorial/installation.md",
                 "Basic usage" => "tutorial/basic_usage.md",
                 "Implementing new models" => "tutorial/user_defined_models.md",
                 "Samplers" => "tutorial/boson_samplers.md",
+                "Loss" => "tutorial/loss.md",
                 "Partitions" => "tutorial/partitions.md",
                 "Bunching" => "tutorial/bunching.md",
                 "Certification" => "tutorial/certification.md",
@@ -30,9 +30,13 @@ makedocs(
         "Benchmarks" => "benchmarks/bench.md",
         "API" => Any[
             "Types" => Any[
+                "Mode occupations" => "types/mode_occupation.md",
                 "Inputs" => "types/input.md",
+                "Sources and distinguishability" => "types/sources.md",
                 "Events" => "types/events.md",
                 "Interferometers" => "types/interferometers.md",
+                "Circuits and loss" => "types/circuits.md",
+                "Loops" => "types/loops.md",
                 "Measurements" => "types/measurements.md",
                 "Partitions" => "types/partitions.md",
                 "Type utilities" => "types/type_functions.md"],
@@ -40,6 +44,7 @@ makedocs(
                 "Certification" => "functions/bayesian.md",
                 "Bunching" => "functions/bunching.md",
                 "Distributions" => "functions/distributions.md",
+                "Experimental data" => "functions/experiments.md",
                 "Gaussian states" => "functions/gaussian.md",
                 "Partitions" => "functions/partitions.md",
                 "Permanents" => "functions/permanents.md",
@@ -47,7 +52,7 @@ makedocs(
                 "Tools" => "functions/proba_tools.md",
                 "Samplers" => "functions/samplers.md",
                 "Scattering" => "functions/scattering.md",
-                "Special_matrices" => "functions/special_matrices.md",
+                "Special matrices" => "functions/special_matrices.md",
                 "Visualization" => "functions/visualize.md"]
                 ]
     ]
@@ -58,4 +63,5 @@ deploydocs(
     target = "build",
     branch = "gh-pages",
     versions = ["stable" => "v^", "v#.#"],
+    devbranch = "main",
 )

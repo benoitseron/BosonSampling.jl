@@ -1,5 +1,7 @@
+# Interferometers
+
 ```@autodocs
 Modules = [BosonSampling]
-Pages = ["interferometers.jl"]
+Pages = ["types/interferometers.jl"]
 Private = false
 ```

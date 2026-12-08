@@ -55,6 +55,21 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   that exist. (#79)
 - The docstrings of the Gaussian state types state their conventions (ħ = 2, xpxp order)
   and field types, and `GaussianEvent` has a docstring.
+- Documentation cleanup:
+  - every documented function and type now appears in the manual (83 were missing), on
+    new pages for mode occupations, sources, circuits and loss, loops, and experimental
+    data; the build has no warnings and uses Documenter 1;
+  - the conventions page and the loss tutorial are now in the navigation, and the
+    conventions page is rewritten (its interferometer formula had the wrong summation
+    index);
+  - all tutorial examples run: the circuit tutorial uses `LosslessCircuit`, the noisy
+    sampler and distribution use their `loss` keyword, the certification tutorial is
+    completed, and the Python page uses JuliaCall;
+  - `noisy_sampler` and `noisy_distribution` document that `loss` is the probability
+    that a photon is *not* lost;
+  - the docstrings of `PartitionCount` and `mean_number_modes_occupied` were detached
+    from their definitions, and `OutputMeasurementType`, `ThresholdDetection` and
+    `generate_experimental_data` had none.
 
 ## [1.1.0] - 2026-12-08
 

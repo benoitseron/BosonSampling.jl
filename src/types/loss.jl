@@ -200,7 +200,7 @@ end
 isa_transmissitivity(η::Vector{Real}) = isa_transmissitivity.(η)
 
 """
-    UniformLossInterferometer <: LossyInterferometer
+    UniformLossInterferometer <: Interferometer
     UniformLossInterferometer(η::Real, U_physical::Matrix)
     UniformLossInterferometer(η::Real, U_physical::Interferometer)
     UniformLossInterferometer(η::Real, m::Int)
@@ -232,7 +232,7 @@ struct UniformLossInterferometer <: Interferometer
 end
 
 """
-    GeneralLossInterferometer <: LossyInterferometer
+    GeneralLossInterferometer <: Interferometer
 
 Generic lossy interferometer composed of two unitary matrices `V`, `W` forming the
 physical matrix `U` = `V*W`. In between `V` and `W` are sandwiched a diagonal array

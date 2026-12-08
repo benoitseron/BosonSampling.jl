@@ -3,7 +3,8 @@
 
 Compute the exact and/or approximated and/or sampled probability distribution of
 all possible output configurations of partially-distinguishable photons through a
-lossy interferometer.
+lossy interferometer. Despite its name, `loss` is the probability that each photon is
+**not** lost (the transmission): `loss = 1` means no loss.
 By default, `exact`, `approx` and `samp` are set to `true` meaning that `noisy_distribution`
 returns an array containing the three distributions.
 
