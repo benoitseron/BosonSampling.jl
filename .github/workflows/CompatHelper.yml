@@ -40,5 +40,4 @@ jobs:
         shell: julia --color=yes {0}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Add COMPATHELPER_PRIV: ${{ secrets.DOCUMENTER_KEY }} once a working deploy
-          # key exists, so that CI runs on CompatHelper's pull requests automatically.
+          COMPATHELPER_PRIV: ${{ secrets.DOCUMENTER_KEY }}
