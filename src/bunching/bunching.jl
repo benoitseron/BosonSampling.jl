@@ -3,14 +3,18 @@
 	H_matrix(interf::Interferometer, i::Input, o::FockDetection)
 	H_matrix(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
 
-H matrix for a partition defined by `partition_occupancy_vector`, see definition
-in the article below.
+H matrix of the output modes ``K`` selected by `partition_occupancy_vector` (a vector of
+0s and 1s over the output modes), for the photons in the input modes ``r_1, …, r_n`` of
+`input_state`:
 
-!!! note
-	Conventions follow the author's [Boson bunching is not
-	maximized by indistinguishable particles](https://arxiv.org/abs/2203.01306)
-	which are the ones compatible with Tichy's conventions (Shshnovitch has a
-	different one for the evolution of the creation operators).
+```math
+H_{ab} = \\sum_{l \\in K} \\overline{U_{r_a l}}\\, U_{r_b l},
+```
+
+with the rows of ``U`` as inputs, as everywhere in this package. The probability that
+all photons end in ``K`` is ``\\operatorname{perm}(H \\circ S)``, where ``S`` is the Gram
+matrix of the photons; see [`full_bunching_probability`](@ref) and
+[Boson bunching is not maximized by indistinguishable particles](https://arxiv.org/abs/2203.01306).
 """
 function H_matrix(U, input_state::Vector, partition_occupancy_vector::Vector)
 
@@ -30,7 +34,7 @@ function H_matrix(U, input_state::Vector, partition_occupancy_vector::Vector)
 
 	for i in 1: number_photons
 		for j in 1:number_photons
-			H[i,j] = sum([conj(U[l, input_modes[i]]) * U[l,input_modes[j]] for l in part])
+			H[i,j] = sum(conj(U[input_modes[i], l]) * U[input_modes[j], l] for l in part)
 		end
 	end
 
@@ -49,21 +53,22 @@ H_matrix(interf::Interferometer, i::Input, subset::Subset) = H_matrix(interf::In
 	full_bunching_probability(interf::Interferometer, i::Input, subset_modes::Subset)
 	full_bunching_probability(interf::Interferometer, i::Input, mo::ModeOccupation)
 
-Computes the probability that all n photons end up in the subset of chosen
-output modes following.
+Probability that all `n` photons of `i` end in the chosen subset of output modes,
+``\\operatorname{perm}(H \\circ S)`` with ``H`` the [`H_matrix`](@ref) and ``S`` the Gram
+matrix of `i`. This holds for any model of partial distinguishability.
 
 !!! note "Reference"
 	[Universality of Generalized Bunching and Efficient Assessment of Boson Sampling](https://arxiv.org/abs/1509.01561)
 """
 function full_bunching_probability(interf::Interferometer, i::Input, subset_modes::Subset)
 
-	return clean_proba(permanent(H_matrix(interf,i,subset_modes) .* transpose(i.G.S)))
+	return clean_proba(permanent(H_matrix(interf,i,subset_modes) .* i.G.S))
 
 end
 
 function full_bunching_probability(interf::Interferometer, i::Input, mo::ModeOccupation)
 
-	return clean_proba(permanent(H_matrix(interf,i,mo) .* transpose(i.G.S)))
+	return clean_proba(permanent(H_matrix(interf,i,mo) .* i.G.S))
 
 end
 
@@ -85,47 +90,43 @@ end
 # end
 
 """
-	bunching_probability_brute_force_bosonic(U, input_state, output_state; print_output = false)
-	bunching_probability_brute_force_bosonic(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
+	bunching_probability_brute_force(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
+	bunching_probability_brute_force(interf::Interferometer, i::Input, subset::Subset)
 
-Bosonic bunching probability by direct summation of all possible cases
-
-`bunching_event_proba` gives the probability to get the event of ``[1^n 0^(m-n)]``.
+Probability that all photons of `i` end in the given output modes, by summing the
+probabilities of every output pattern with all photons there. Its cost grows quickly with
+the number of photons and modes: it is meant to check [`full_bunching_probability`](@ref).
 """
-function bunching_probability_brute_force_bosonic(U, input_state, output_state; print_output = false)
+function bunching_probability_brute_force(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
 
-    n = sum(input_state)
-    m = size(U,1)
-
-    bunching_proba = 0
-    bunching_proba_array = []
-    bunching_event_proba = nothing
-
-    print_output ? println("bunching probabilities : ") : nothing
-
-    for t in reverse.(Iterators.product(fill(0:n,n)...))[:]
-        if sum(t) == n # cases where t is physical
-            output_state = zeros(Int,m)
-            output_state[1:n] .= t[1:n]
-            this_proba = process_probability(U, input_state, output_state)
-            bunching_proba += this_proba
-            push!(bunching_proba_array,[t, this_proba])
-            print_output ? println("output = ", t, " p = ", this_proba) : nothing
-
-            if output_state[1:n] == ones(Int, n)
-                bunching_event_proba = this_proba
-            end
-        end
-    end
-
-    H = H_matrix(U,input_state,partition)
-    @test bunching_proba ≈ real(permanent(H))
-
-    return bunching_proba, bunching_proba_array, bunching_event_proba
+	isa_subset(subset_modes) || throw(ArgumentError("invalid subset"))
+	modes = findall(==(1), subset_modes.state)
+	n, m = i.n, i.m
+	p = 0.0
+	for counts in Iterators.product(fill(0:n, length(modes))...)
+		sum(counts) == n || continue
+		s = zeros(Int, m)
+		s[modes] .= counts
+		ev = Event(i, FockDetection(ModeOccupation(s)), interf)
+		compute_probability!(ev)
+		p += ev.proba_params.probability
+	end
+	return p
 
 end
 
-bunching_probability_brute_force_bosonic(interf::Interferometer, i::Input, subset_modes::ModeOccupation) = bunching_probability_brute_force_bosonic(interf.U, i.r.state, subset_modes.r.state; print_output = false)
+bunching_probability_brute_force(interf::Interferometer, i::Input, subset::Subset) = bunching_probability_brute_force(interf, i, ModeOccupation(subset.subset))
+
+"""
+	bunching_probability_brute_force_bosonic(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
+
+Deprecated: use [`bunching_probability_brute_force`](@ref), which also handles partial
+distinguishability.
+"""
+function bunching_probability_brute_force_bosonic(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
+	Base.depwarn("`bunching_probability_brute_force_bosonic` is deprecated, use `bunching_probability_brute_force`", :bunching_probability_brute_force_bosonic)
+	return bunching_probability_brute_force(interf, i, subset_modes)
+end
 
 """
 	is_fully_bunched(ev::Event, subset::Subset)

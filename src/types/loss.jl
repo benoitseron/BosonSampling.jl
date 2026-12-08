@@ -4,7 +4,12 @@ loss_amplitude_to_transmission_amplitude(loss::Real) = sqrt(1-loss^2)
     virtual_interferometer_uniform_loss(real_interf::Matrix, η)
     virtual_interferometer_uniform_loss(real_interf::Interferometer, η)
 
-Simulates a simple, uniformly lossy interferometer: take a 2m*2m interferometer and introduce beam splitters in front with transmittance `η`. Returns the corresponding virtual interferometer.
+The ``2m × 2m`` virtual interferometer of a uniformly lossy `m`-mode interferometer: a
+beam splitter in front of each physical mode ``i`` sends photons to the environment mode
+``m + i``, then the physical interferometer acts on modes ``1, …, m``.
+
+`η` is the transmission **amplitude** of the loss beam splitters, as for the circuit
+elements: a photon survives with probability ``η^2``.
 """
 function virtual_interferometer_uniform_loss(U::Matrix, η)
 
@@ -36,34 +41,34 @@ function virtual_interferometer_uniform_loss(U::Matrix, η)
 end
 
 function virtual_interferometer_uniform_loss(real_interf::Interferometer, η)
-    virtual_interferometer_uniform_loss(real_interf.U)
+    virtual_interferometer_uniform_loss(real_interf.U, η)
 end
 
 
 """
-    virtual_interferometer_general_loss(V::Matrix, W::Matrix, η::Vector{Real})
+    virtual_interferometer_general_loss(V::Matrix, W::Matrix, η::AbstractVector{<:Real})
 
-Generic lossy interferometer composed of two unitary matrices `V`, `W` forming the
-physical matrix `U` = `V*W`. In between `V` and `W` are sandwiched a diagonal array
-of beam splitters, with transmissivity `η` (`m`-dimensional vector corresponding
-to the transmissivity of each layer) : `U_total` = `V*Diag(η)*W`. This generates `U_total`.
+The ``2m × 2m`` virtual interferometer of [`GeneralLossInterferometer`](@ref): the
+photons go through `V`, then through one loss beam splitter per mode (mode ``i`` losing
+photons to the environment mode ``m + i``, with transmission amplitude `η[i]`), then
+through `W`. Its upper-left ``m × m`` block, the physical matrix, is
+``V \\operatorname{diag}(η) W``.
 """
-function virtual_interferometer_general_loss(V::Matrix, W::Matrix, η::Vector{Real})
-
-    # see GeneralLossInterferometer for info
+function virtual_interferometer_general_loss(V::Matrix, W::Matrix, η::AbstractVector{<:Real})
 
     m = size(V,1)
-    U_virtual = Matrix{eltype(V)}(I, (2m, 2m))
-    U_virtual[1:m, 1:m] = W
+    @argcheck size(V) == size(W) == (m, m) && length(η) == m
 
-    # loss beam splitters
+    T = promote_type(eltype(V), eltype(W), ComplexF64)
+    V_large = Matrix{T}(I, 2m, 2m); V_large[1:m, 1:m] = V
+    W_large = Matrix{T}(I, 2m, 2m); W_large[1:m, 1:m] = W
+
+    # rows are inputs: the elements apply from left to right
+    U_virtual = V_large
     for i in 1:m
         U_virtual *= beam_splitter_modes(in_up = i, in_down = i+m, out_up = i, out_down = m+i, transmission_amplitude = η[i], n = 2m)
     end
-
-    U_virtual *= V
-
-    U_virtual = copy(transpose(U_virtual))
+    U_virtual *= W_large
 
     U_virtual
 
@@ -197,7 +202,7 @@ function isa_transmissitivity(η::Real)
     (0<= η && η <= 1)
 end
 
-isa_transmissitivity(η::Vector{Real}) = isa_transmissitivity.(η)
+isa_transmissitivity(η::AbstractVector{<:Real}) = all(isa_transmissitivity, η)
 
 """
     UniformLossInterferometer <: Interferometer
@@ -205,14 +210,20 @@ isa_transmissitivity(η::Vector{Real}) = isa_transmissitivity.(η)
     UniformLossInterferometer(η::Real, U_physical::Interferometer)
     UniformLossInterferometer(η::Real, m::Int)
 
-Simulates a simple, uniformly lossy interferometer: take a 2m*2m interferometer and introduce beam splitters in front with transmittance `η`. Returns the corresponding interferometer as a separate type.
+A uniformly lossy interferometer: a loss beam splitter in front of each mode, then the
+physical interferometer `U_physical`. The field `U` is the ``2m × 2m`` virtual
+interferometer (see [`virtual_interferometer_uniform_loss`](@ref)).
+
+`η` is the transmission **amplitude** of the loss beam splitters, as for the circuit
+elements ([`LossyBeamSplitter`](@ref), [`LossyLine`](@ref)): each photon survives with
+probability ``η^2``. For a survival probability `p`, use `η = sqrt(p)`.
 
 The last form, `UniformLossInterferometer(η::Real, m::Int)`, samples the physical `m`-mode interferometer from the Haar measure ([`RandHaar`](@ref)).
 """
 struct UniformLossInterferometer <: Interferometer
     m_real::Int
     m::Int
-    η::Real #transmissivity of the upfront beamsplitters
+    η::Real # transmission amplitude of the loss beam splitters
     U_physical::Union{Matrix{Complex},Nothing} # physical matrix
     U::Union{Matrix{Complex},Nothing} # virtual 2m*2m interferometer
 
@@ -234,27 +245,32 @@ end
 """
     GeneralLossInterferometer <: Interferometer
 
-Generic lossy interferometer composed of two unitary matrices `V`, `W` forming the
-physical matrix `U` = `V*W`. In between `V` and `W` are sandwiched a diagonal array
-of beam splitters, with transmissivity `η` (`m`-dimensional vector corresponding
-to the transmissivity of each layer) : `U_total` = `V*Diag(η)*W`
+    GeneralLossInterferometer(η::AbstractVector{<:Real}, V::Matrix, W::Matrix)
+
+Lossy interferometer made of two unitary matrices: the photons go through `V`, then
+through one loss beam splitter per mode, then through `W`, so that the physical matrix is
+``V \\operatorname{diag}(η) W``. `η[i]` is the transmission **amplitude** of mode `i`: a
+photon in that mode survives with probability `η[i]^2`, as for
+[`UniformLossInterferometer`](@ref).
+
+The field `U` is the ``2m × 2m`` virtual interferometer (see
+[`virtual_interferometer_general_loss`](@ref)) and `U_physical` its upper-left
+``m × m`` block.
 """
 struct GeneralLossInterferometer <: Interferometer
     m_real::Int
     m::Int
-    η::Vector{Real} #transmissivity of the upfront beamsplitters
+    η::Vector{Real} # transmission amplitudes of the loss beam splitters
     U_physical::Union{Matrix{Complex},Nothing} # physical matrix
     V::Union{Matrix{Complex},Nothing}
     W::Union{Matrix{Complex},Nothing}
     U::Union{Matrix{Complex},Nothing} # virtual 2m*2m interferometer
 
-    function GeneralLossInterferometer(η::Vector{Real}, V::Matrix, W::Matrix)
-        if isa_transmissitivity(η)
-            U_virtual = virtual_interferometer_general_loss(V,W, η)
-            new(size(U_physical,1), size(U_virtual,1), η, U_physical,V,W, U_virtual)
-        else
-            error("invalid η")
-        end
+    function GeneralLossInterferometer(η::AbstractVector{<:Real}, V::Matrix, W::Matrix)
+        isa_transmissitivity(η) || throw(ArgumentError("each η[i] must be in [0, 1]"))
+        U_virtual = virtual_interferometer_general_loss(V, W, η)
+        m = size(V, 1)
+        new(m, 2m, Vector{Real}(η), U_virtual[1:m, 1:m], V, W, U_virtual)
     end
 
 end
