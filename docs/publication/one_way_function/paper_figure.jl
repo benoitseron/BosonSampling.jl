@@ -21,7 +21,7 @@ Output:    paper_figure.pdf  paper_figure.png  in the current directory.
 
 using LinearAlgebra, Random, Printf, Statistics, Serialization
 using BosonSampling
-using Permanents: ryser
+using MatrixPermanents: permanent as ryser
 using Combinatorics: multiexponents
 using StatsBase
 using Plots

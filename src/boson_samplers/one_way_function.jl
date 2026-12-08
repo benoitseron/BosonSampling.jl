@@ -2,7 +2,7 @@
 # One-way function via boson sampling: CDF estimation & most-probable bin
 # ═══════════════════════════════════════════════════════════════════════
 # Integrated into BosonSampling as a module include(); dependencies
-# (LinearAlgebra, Random, StatsBase, Permanents, and RandHaar) are provided at
+# (LinearAlgebra, Random, StatsBase, MatrixPermanents, and RandHaar) are provided at
 # module scope by src/BosonSampling.jl.  Stars-and-bars counts use Base
 # `binomial(big(...), big(...))` (exact BigInt) — deliberately NOT
 # BigCombinatorics.Binomial, whose name would shadow Distributions.Binomial.

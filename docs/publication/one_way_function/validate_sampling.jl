@@ -17,7 +17,7 @@
 
 using LinearAlgebra, Random, Printf, Statistics
 using BosonSampling  # OWF estimator is compiled in & auto-exported
-using Permanents: ryser
+using MatrixPermanents: permanent as ryser
 using Combinatorics: multiexponents
 using Plots, LaTeXStrings
 

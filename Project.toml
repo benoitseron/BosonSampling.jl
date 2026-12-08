@@ -1,6 +1,6 @@
 name = "BosonSampling"
 uuid = "4f11539d-f4e6-47f3-a15e-0809978c3ed1"
-version = "1.0.2"
+version = "1.1.0"
 authors = ["Benoît Seron <benoitseron@gmail.com> and Antoine Restivo <antoinerestivo@hotmail.fr>"]
 
 [deps]
@@ -36,9 +36,6 @@ StatsBase = "2913bbd2-ae8a-5f71-8c99-4fb6c76f3a91"
 Tables = "bd369af6-aec1-5ad0-b16a-f7cc5008161c"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 UnPack = "3a884ed6-31ef-47d7-9d2a-63182c4928ed"
-
-[sources]
-MatrixPermanents = {rev = "main", url = "https://github.com/randsley/MatrixPermanents.jl"}
 
 [compat]
 ArgCheck = "2"
