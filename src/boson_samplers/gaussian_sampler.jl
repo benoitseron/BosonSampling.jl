@@ -52,14 +52,9 @@ function gaussian_sampler_PNRD(V::AbstractMatrix, R::AbstractVector; mean_n = no
     @argcheck nsamples >= 1 && burn_in >= 0 && thinning >= 1 && max_tries >= 1
     m = div(LinearAlgebra.checksquare(V), 2)
     @argcheck length(R) == 2m "V and R must describe the same number of modes"
-    V = Matrix{Float64}((V + transpose(V)) / 2)
+    # V = T + W: pure part T and classical noise W = sqrtW sqrtWᵀ
+    T, sqrtW, B, Qinv, noise = pure_part_and_noise(V)
     R = Vector{Float64}(R)
-
-    # V = T + W: pure part T = S Sᵀ and classical noise W = S (D - I) Sᵀ ≥ 0
-    D, S = williamson_decomp(V)
-    noise = max.(diag(D) .- 1, 0)
-    T = S * transpose(S)
-    sqrtW = S * Diagonal(sqrt.(noise))
     if mean_n !== nothing
         @argcheck mean_n >= 0 "mean_n must be a nonnegative integer or nothing"
         if isodd(mean_n) && all(<(1e-12), noise) && all(iszero, R)
@@ -71,9 +66,6 @@ function gaussian_sampler_PNRD(V::AbstractMatrix, R::AbstractVector; mean_n = no
     # pure part: p(n | α) = exp(-βᵀQ⁻¹β̄/2) |lhaf(B_n with diagonal γ_n)|² / (n! √det Q),
     # with B the upper-left block of A, β = (α, ᾱ) and γ the first half of Q⁻¹β̄
     Q = husimiQ_matrix(T)
-    Qinv = inv(Q)
-    A = A_mat(T)
-    B = (A[1:m, 1:m] + transpose(A[1:m, 1:m])) / 2
     B2 = abs2.(B)
     sqrt_detQ = sqrt(real(det(Q)))
 
@@ -118,20 +110,7 @@ function gaussian_sampler_PNRD(V::AbstractMatrix, R::AbstractVector; mean_n = no
               "is mean_n far from the state's mean photon number?")
     end
 
-    pattern, weight = propose()
-    samples = Vector{Vector{Int}}(undef, nsamples)
-    steps = burn_in + nsamples * thinning
-    for step in (progress ? ProgressBar(1:steps) : 1:steps)
-        new_pattern, new_weight = propose()
-        # accept with probability min(1, new_weight / weight)
-        if weight <= 0 || rand() * weight <= new_weight
-            pattern, weight = new_pattern, new_weight
-        end
-        if step > burn_in && (step - burn_in) % thinning == 0
-            samples[(step - burn_in) ÷ thinning] = copy(pattern)
-        end
-    end
-    return samples
+    return independence_chain(propose, nsamples, burn_in, thinning, progress)
 end
 
 """
@@ -150,215 +129,154 @@ end
 
 transfer_matrix(U::AbstractMatrix, m::Int) = (@argcheck size(U) == (m, m); U)
 
-function gaussian_sampler_treshold(;input::GaussianInput{T}, nsamples=Int(1e3), burn_in=200, thinning_rate=100, mean_click=nothing) where {T<:Gaussian}
+"""
+    gaussian_sampler_threshold(; input::GaussianInput, interferometer = nothing,
+                               mean_click = input.n, nsamples = 1000, burn_in = 200,
+                               thinning = 10, max_tries = 10^6, progress = false)
+    gaussian_sampler_threshold(V::AbstractMatrix, R::AbstractVector; mean_click = nothing,
+                               kwargs...)
 
-    Ri = input.displacement
-    V = input.covariance_matrix
-    n = div(LinearAlgebra.checksquare(V), 2)
-    xx_pp_ordering = vcat([i for i in 1:2:2n-1], [i for i in 2:2:2n])
-    V = V[xx_pp_ordering, xx_pp_ordering]
-    Ri = Ri[xx_pp_ordering]
+Sample Gaussian boson sampling with threshold (click) detectors, with a Metropolis
+independence sampler built like [`gaussian_sampler_PNRD`](@ref).
 
+The state is `input`, sent through `interferometer` (an [`Interferometer`](@ref) or a
+matrix, unitary or lossy) if one is given; or directly the covariance matrix `V` and
+displacement `R` (xxpp order, ħ = 2; see the "Gaussian states" docs page). If
+`mean_click` is an integer, the samples are post-selected on that number of clicks; with
+`nothing`, they are not. Each sample is a vector of 0s and 1s, one per mode.
+
+The state is split into a pure part and classical noise, ``V = T + W``. Each proposal
+draws a displacement ``R_ξ`` from the noise, then photons from independent Poisson pairs
+and singles, and records which modes received any. The proposal's click probability is
+known exactly (the probability that a set of modes stays dark is an exponential of the
+Poisson rates); the target is the exact click probability of the pure state displaced by
+``R_ξ`` ([`gbs_click_probability`](@ref)). The chain runs `burn_in + nsamples * thinning`
+steps and returns every `thinning`-th state after the burn-in, repeats included.
+
+Both probabilities are sums over the subsets of the clicked modes, so a step costs
+``O(2^k)`` determinants for ``k`` clicks.
+
+!!! compat "Version 1.2"
+    This sampler replaces `gaussian_sampler_treshold`, now deprecated, which ignored the
+    interferometer, returned only the accepted moves of a window of the chain, and
+    default-selected one click.
+
+!!! note "Reference"
+    [The Boundary for Quantum Advantage in Gaussian Boson Sampling](https://arxiv.org/abs/2108.01622)
+"""
+function gaussian_sampler_threshold(; input::GaussianInput, interferometer = nothing,
+                                    mean_click = input.n, kwargs...)
+    V, R = xxpp_state(input)
+    if interferometer !== nothing
+        V, R = apply_interferometer(V, R, transfer_matrix(interferometer, input.m))
+    end
+    return gaussian_sampler_threshold(V, R; mean_click, kwargs...)
+end
+
+function gaussian_sampler_threshold(V::AbstractMatrix, R::AbstractVector; mean_click = nothing,
+                                    nsamples::Integer = 1000, burn_in::Integer = 200,
+                                    thinning::Integer = 10, thinning_rate = nothing,
+                                    max_tries::Integer = 10^6, progress::Bool = false)
+    if thinning_rate !== nothing
+        Base.depwarn("`thinning_rate` is deprecated, use `thinning`: every `thinning`-th " *
+                     "state of the chain is returned", :gaussian_sampler_threshold)
+        thinning = thinning_rate
+    end
+    @argcheck nsamples >= 1 && burn_in >= 0 && thinning >= 1 && max_tries >= 1
+    m = div(LinearAlgebra.checksquare(V), 2)
+    @argcheck length(R) == 2m "V and R must describe the same number of modes"
+    mean_click === nothing || @argcheck 0 <= mean_click <= m "mean_click must be between 0 and the number of modes ($m), or nothing"
+    T, sqrtW, B, Qinv, _ = pure_part_and_noise(V)
+    R = Vector{Float64}(R)
+    B2 = abs2.(B)
+    pair_rates = [B2[j, k] for j in 1:m for k in j+1:m]
+    total_pair_rate = sum(pair_rates; init = 0.0)
+
+    # Proposal at fixed displacement: the probability that the modes Z all stay dark is
+    # exp(-(rates of the singles and pairs touching Z)).
+    function dark_rate(Z, G)
+        r = sum(G[j] + B2[j, j] / 2 for j in Z; init = 0.0)
+        untouched = sum(B2[j, k] for j in 1:m for k in j+1:m if !(j in Z) && !(k in Z); init = 0.0)
+        return r + total_pair_rate - untouched
+    end
+    function proposal_click_probability(c, G)
+        on = findall(==(1), c)
+        off = findall(==(0), c)
+        return sum((-1)^length(S) * exp(-dark_rate(vcat(off, S), G)) for S in powerset(on))
+    end
+
+    function propose()
+        for _ in 1:max_tries
+            Rξ = R + sqrtW * randn(2m)
+            α = complex_displacement(Rξ)
+            γ = (Qinv * conj(vcat(α, conj(α))))[1:m]
+            G = abs2.(γ)
+            local lit = [rand(Poisson(g)) > 0 for g in G]
+            for j in 1:m
+                lit[j] |= rand(Poisson(B2[j, j] / 2)) > 0
+                for k in j+1:m
+                    if rand(Poisson(B2[j, k])) > 0
+                        lit[j] = lit[k] = true
+                    end
+                end
+            end
+            mean_click === nothing || count(lit) == mean_click || continue
+            c = Int.(lit)
+            target = max(gbs_click_probability(T, Rξ, c), 0.0)
+            return c, target / proposal_click_probability(c, G)
+        end
+        error("no proposal with $mean_click clicks in $max_tries draws; " *
+              "is mean_click far from the state's mean number of clicks?")
+    end
+
+    return independence_chain(propose, nsamples, burn_in, thinning, progress)
+end
+
+@deprecate gaussian_sampler_treshold(args...; kwargs...) gaussian_sampler_threshold(args...; kwargs...)
+
+"""
+    pure_part_and_noise(V)
+
+For the covariance matrix `V` (xxpp, ħ = 2), the pure part `T` and a square root
+`sqrtW` of the classical noise in ``V = T + W`` (Williamson decomposition; ``V`` is the
+pure state ``T`` with a random displacement of covariance ``W = sqrtW sqrtW^T``), the
+upper-left block `B` of `A_mat(T)`, symmetrised, the inverse Husimi covariance of `T` and
+the noise per symplectic mode.
+"""
+function pure_part_and_noise(V::AbstractMatrix)
+    V = Matrix{Float64}((V + transpose(V)) / 2)
+    m = div(LinearAlgebra.checksquare(V), 2)
     D, S = williamson_decomp(V)
-    id = Matrix{eltype(V)}(I, size(V))
-    Did = D - id
-    for i in 1:size(Did)[1]
-        for j in 1:size(Did)[2]
-            Did[i,j] < 0 ? Did[i,j] = 0 : nothing
+    noise = max.(diag(D) .- 1, 0)
+    T = S * transpose(S)
+    sqrtW = S * Diagonal(sqrt.(noise))
+    A = A_mat(T)
+    B = (A[1:m, 1:m] + transpose(A[1:m, 1:m])) / 2
+    return T, sqrtW, B, inv(husimiQ_matrix(T)), noise
+end
+
+"""
+    independence_chain(propose, nsamples, burn_in, thinning, progress)
+
+Metropolis independence chain: `propose()` returns a state and its weight (target over
+proposal probability, up to constants); a new state is accepted with probability
+``\\min(1, w_\\text{new} / w)``. Runs `burn_in + nsamples * thinning` steps and returns every
+`thinning`-th state after the burn-in.
+"""
+function independence_chain(propose, nsamples, burn_in, thinning, progress)
+    state, weight = propose()
+    samples = Vector{typeof(state)}(undef, nsamples)
+    steps = burn_in + nsamples * thinning
+    for step in (progress ? ProgressBar(1:steps) : 1:steps)
+        new_state, new_weight = propose()
+        if weight <= 0 || rand() * weight <= new_weight
+            state, weight = new_state, new_weight
+        end
+        if step > burn_in && (step - burn_in) % thinning == 0
+            samples[(step - burn_in) ÷ thinning] = copy(state)
         end
     end
-
-    Tv = S * transpose(S)
-    W = S * Did * transpose(S)
-    sqrtW = real.(S * sqrt.(Did))
-
-    A = A_mat(Tv)
-    Q = husimiQ_matrix(Tv)
-    detQ = det(Q)
-    B = A[1:n, 1:n]
-    B2 = abs.(B).^2
-
-    function sample_R(cov::AbstractMatrix)
-        R = cov * rand(MvNormal(Ri, id))
-        return R[xx_pp_ordering]
-    end
-
-    compute_displacement(R::AbstractVector) = [(R[i]+im*R[i+n])/sqrt(2) for i in 1:n]
-    sample_displacement() = compute_displacement(sample_R())
-
-    function sample_pattern()
-
-        R = sample_R(sqrtW)
-        displacement = compute_displacement(R)
-        G = abs.(displacement).^2
-        pattern = [rand(Poisson(g)) for g in G]
-
-        for j in 1:length(displacement)
-            pattern[j] += 2 * rand(Poisson(0.5 * B2[j,j]))
-            for k in j+1:length(displacement)
-                m = rand(Poisson(B2[j,k]))
-                pattern[j] += m
-                pattern[k] += m
-            end
-        end
-
-        return pattern, R
-
-    end
-
-    function valid_sampling()
-
-        count = nothing
-        photon_pattern = []
-        click_modes = []
-        R = []
-        while count != mean_click
-            photon_pattern, R = sample_pattern()
-            click_modes = findall(el -> el!=0, photon_pattern)
-            count = length(click_modes)
-        end
-
-        click_pattern = zeros(Int64, n)
-        click_pattern[click_modes] .= 1
-
-        x = zeros(Float64, n)
-        for i in click_modes
-            d = Pareto(photon_pattern[i], 1)
-            x[i] = 1/rand(Pareto(photon_pattern[i],1))
-        end
-        η = 1 .- x
-
-        Rx = copy(R)
-        Vx = copy(V)
-        for i in 1:n
-            Vx[i,:] *= sqrt(η[i])
-            Vx[i+n,:] *= sqrt(η[i])
-            Vx[:,i] *= sqrt(η[i])
-            Vx[:,i+n] *= sqrt(η[i])
-            Vx[i,i] += (1-η[i])
-            Vx[i+n,i+n] += (1-η[i])
-            Rx[i] *= sqrt(η[i])
-            Rx[i+n] *= sqrt(η[i])
-        end
-
-        Dx, Sx = williamson_decomp(Vx)
-        Tx = Sx * transpose(Sx)
-
-        Didx = Dx - id
-        for i in 1:size(Didx)[1]
-            for j in 1:size(Didx)[2]
-                Didx[i,j] < 0 ? Didx[i,j] = 0 : nothing
-            end
-        end
-
-        sqrtWx = real.(Sx * sqrt.(Didx))
-        Rx .+= sample_R(sqrtWx)
-
-        return click_pattern, R, x, Rx, Tx
-
-    end
-
-    function sampled_probability(pattern, dx, Cx)
-
-        dxn = duplicate_row_col(dx, pattern)
-        Cxn = duplicate_row_col(Cx, pattern)
-        for i in 1:length(dxn)
-            Cxn[i,i] = dxn[i]
-        end
-
-        lhaf = hafnian(Cxn, loop=true)
-        factor = real.(exp(-0.5 * sum(Cx[:]) - sum(dx)))
-        return lhaf * factor
-
-    end
-
-    function target_probability(pattern, displacement, Tx)
-
-        Qx = husimiQ_matrix(Tx)
-        Ax = A_mat(Tx)
-        Bx = conj(Ax[1:n, n+1:2n])
-        γ = displacement - Bx * conj(displacement)
-
-        γn = duplicate_row_col(γ, pattern)
-        Bn = duplicate_row_col(Bx, pattern)
-        for i in 1:length(γn)
-            Bn[i,i] = γn[i]
-        end
-
-        lhaf = hafnian(Bn, loop=true)
-        arg_exp = -1/2 * (norm(displacement)^2 - dot(conj(displacement), Bx*conj(displacement)))
-        factor = abs(exp(arg_exp))^2
-        rescale = real(sqrt(det(Qx)))
-
-        return real(factor * lhaf * conj(lhaf) / rescale)
-
-    end
-
-    function apply_loss(x, displacement)
-
-        Cx = copy(B2)
-        Gxi = abs.(displacement).^2
-        Gx = copy(Gxi)
-        η = 1 .- x
-
-        for i in 1:n
-            for j in 1:n
-                Cx[i,j] *= η[i] * η[j]
-                Gx[i] += x[j] * B2[i,j]
-            end
-            Gx[i] *= η[i]
-        end
-
-        return Cx, Gx
-
-    end
-
-    click_pattern, R, x, Rx, Tx = valid_sampling()
-    displacement = compute_displacement(R)
-    displacement_x = compute_displacement(Rx)
-    Cx, dx = apply_loss(x, displacement)
-    p_proposal_chain = sampled_probability(click_pattern, dx, Cx)
-    p_target_chain = target_probability(click_pattern, displacement_x, Tx)
-
-    chain_pattern_ = [click_pattern]
-    pattern_chain = click_pattern
-    proposal_ = [p_proposal_chain]
-    target_ = [p_target_chain]
-    outcomes = Vector{Int8}(undef, nsamples)
-
-    for i in ProgressBar(1:nsamples)
-
-        click_pattern, R, x, Rx, Tx = valid_sampling()
-        displacement = compute_displacement(R)
-        displacement_x = compute_displacement(Rx)
-        Cx, dx = apply_loss(x, displacement)
-
-        p_proposal = sampled_probability(click_pattern, dx, Cx)
-        p_target = target_probability(click_pattern, displacement_x, Tx)
-        p_accept = min(1, (p_proposal_chain*p_target)/(p_target_chain*p_proposal))
-
-        if rand() <= p_accept
-            push!(chain_pattern_, click_pattern)
-            p_proposal_chain = p_proposal
-            p_target_chain = p_target
-            pattern_chain = click_pattern
-            outcomes[i] = 1
-        else
-            push!(chain_pattern_, pattern_chain)
-            outcomes[i] = 0
-        end
-
-        push!(proposal_, p_proposal)
-        push!(target_, p_target)
-
-    end
-
-    res = chain_pattern_[burn_in:burn_in+thinning_rate]
-    outcomes = outcomes[burn_in:burn_in+thinning_rate]
-    idx = findall(el -> el!=0, outcomes)
-
-    return res[idx]
-
+    return samples
 end
 
 """
@@ -369,11 +287,9 @@ Sample the Gaussian boson sampling experiment `ev`: its input state, sent throug
 interferometer, measured with photon-number-resolving detectors (`FockSample`, see
 [`gaussian_sampler_PNRD`](@ref), post-selected on `mean_val` photons, by default the
 number of input modes holding a Gaussian state) or threshold detectors
-(`ThresholdDetection`, post-selected on `mean_val` clicks, by default 1).
-
-`thinning` defaults to 10 for photon-number-resolving detectors. The threshold-detector
-sampler does not support an interferometer yet, and still returns a window of
-`thinning` (default 100) consecutive chain states; see issue #66.
+(`ThresholdDetection`, see [`gaussian_sampler_threshold`](@ref), post-selected on
+`mean_val` clicks, by default the same number). `mean_val = nothing` turns the
+post-selection off. `thinning` defaults to 10.
 """
 function gaussian_sampler(ev::GaussianEvent{TIn,TOut}; nsamples=Int(1e3), burn_in=200, thinning=nothing, thinning_rate=nothing, mean_val=nothing, kwargs...) where {TIn<:Gaussian, TOut<:Union{FockSample,ThresholdDetection}}
 
@@ -381,13 +297,8 @@ function gaussian_sampler(ev::GaussianEvent{TIn,TOut}; nsamples=Int(1e3), burn_i
         mean_n = mean_val === nothing ? ev.input_state.n : mean_val
         return gaussian_sampler_PNRD(input=ev.input_state, interferometer=ev.interferometer, nsamples=nsamples, burn_in=burn_in, thinning=something(thinning, 10), thinning_rate=thinning_rate, mean_n=mean_n, kwargs...)
     elseif TOut == ThresholdDetection
-        ev.interferometer === nothing || throw(ArgumentError("the threshold-detector sampler does not support interferometers yet; see BosonSampling issue #66"))
-        if thinning_rate !== nothing
-            Base.depwarn("`thinning_rate` is deprecated, use `thinning`", :gaussian_sampler)
-            thinning = thinning_rate
-        end
-        mean_val == nothing ? mean_val = 1 : nothing
-        return gaussian_sampler_treshold(input=ev.input_state, nsamples=nsamples, burn_in=burn_in, thinning_rate=something(thinning, 100), mean_click=mean_val)
+        mean_click = mean_val === nothing ? ev.input_state.n : mean_val
+        return gaussian_sampler_threshold(input=ev.input_state, interferometer=ev.interferometer, nsamples=nsamples, burn_in=burn_in, thinning=something(thinning, 10), thinning_rate=thinning_rate, mean_click=mean_click, kwargs...)
     else
         error("Measurement ", TOut, " not implemented")
     end

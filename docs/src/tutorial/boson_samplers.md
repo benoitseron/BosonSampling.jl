@@ -122,4 +122,14 @@ The exact probability of a pattern is given by [`gbs_probability`](@ref), from t
     julia> gbs_probability(V, R, [2, 2, 0, 0])
     0.009897372419736861
 
-Threshold detectors (`ThresholdDetection`) are also supported, but not yet together with an interferometer.
+With threshold detectors (`ThresholdDetection`), each sample records which modes clicked, and `mean_val` is the number of clicks ([`gaussian_sampler_threshold`](@ref)). Their exact probabilities are given by [`gbs_click_probability`](@ref):
+
+    julia> ev = GaussianEvent(input, ThresholdDetection(), interf);
+
+    julia> samples = gaussian_sampler(ev; nsamples = 3, mean_val = 2);
+
+    julia> all(s -> sum(s) == 2, samples)
+    true
+
+    julia> gbs_click_probability(V, R, [1, 1, 0, 0]) > 0
+    true

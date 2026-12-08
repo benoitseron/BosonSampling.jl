@@ -33,8 +33,14 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   - it also accepts a covariance matrix and displacement directly:
     `gaussian_sampler_PNRD(V, R; mean_n, …)`.
 - The `thinning_rate` keyword of `gaussian_sampler` is deprecated in favour of `thinning`.
-- The threshold-detector sampler throws an error when given an interferometer, which it
-  would ignore; its rewrite is still to come (#66).
+- `gaussian_sampler_threshold` replaces `gaussian_sampler_treshold` (deprecated). It
+  applies the interferometer, handles displaced and mixed (lossy) states, and returns
+  `nsamples` properly thinned chain states; its click distributions match the exact ones
+  (`gbs_click_probability`) within sampling noise. The old sampler ignored the
+  interferometer and returned only the accepted moves of a window of the chain. (#66)
+- `gaussian_sampler` with `ThresholdDetection` now post-selects by default on as many
+  clicks as there are input modes holding a Gaussian state (it was 1), like the
+  photon-number-resolving case, and `thinning` defaults to 10 (it was 100).
 - `cliffords_sampler` sorts its sample in place. (#74)
 
 ### Fixed
