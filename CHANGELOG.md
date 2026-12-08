@@ -35,6 +35,7 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 - The `thinning_rate` keyword of `gaussian_sampler` is deprecated in favour of `thinning`.
 - The threshold-detector sampler throws an error when given an interferometer, which it
   would ignore; its rewrite is still to come (#66).
+- `cliffords_sampler` sorts its sample in place. (#74)
 
 ### Fixed
 
@@ -44,7 +45,6 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 - `CoherentState` and `ThermalState` used ħ = 1 (vacuum covariance I/2) while
   `VacuumState` and `SingleModeSqueezedVacuum` use ħ = 2 (vacuum covariance I), so inputs
   mixing them had a wrong covariance matrix. All now use ħ = 2.
-
 - `rand_haar`, and so `RandHaar`, did not sample from the Haar measure: the QR factor `Q`
   was used without correcting its column phases, so for example `Re U[1,1]` was always
   negative. Results averaged over `RandHaar` interferometers were biased. (#40)
@@ -53,10 +53,23 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   `BoundsError` or silently ignoring extra parameters. (#80)
 - The docstrings of `UniformLossInterferometer` and `GaussianInput` list the constructors
   that exist. (#79)
-
-### Changed
-
-- `cliffords_sampler` sorts its sample in place. (#74)
+- The docstrings of the Gaussian state types state their conventions (ħ = 2, xpxp order)
+  and field types, and `GaussianEvent` has a docstring.
+- Documentation cleanup:
+  - every documented function and type now appears in the manual (83 were missing), on
+    new pages for mode occupations, sources, circuits and loss, loops, and experimental
+    data; the build has no warnings and uses Documenter 1;
+  - the conventions page and the loss tutorial are now in the navigation, and the
+    conventions page is rewritten (its interferometer formula had the wrong summation
+    index);
+  - all tutorial examples run: the circuit tutorial uses `LosslessCircuit`, the noisy
+    sampler and distribution use their `loss` keyword, the certification tutorial is
+    completed, and the Python page uses JuliaCall;
+  - `noisy_sampler` and `noisy_distribution` document that `loss` is the probability
+    that a photon is *not* lost;
+  - the docstrings of `PartitionCount` and `mean_number_modes_occupied` were detached
+    from their definitions, and `OutputMeasurementType`, `ThresholdDetection` and
+    `generate_experimental_data` had none.
 
 ## [1.1.0] - 2026-12-08
 

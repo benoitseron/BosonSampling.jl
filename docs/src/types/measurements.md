@@ -1,5 +1,7 @@
+# Measurements
+
 ```@autodocs
 Modules = [BosonSampling]
-Pages = ["measurements.jl"]
+Pages = ["types/measurements.jl"]
 Private = false
 ```

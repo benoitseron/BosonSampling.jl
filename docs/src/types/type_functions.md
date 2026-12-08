@@ -1,5 +1,7 @@
+# Type utilities
+
 ```@autodocs
 Modules = [BosonSampling]
-Pages = ["type_functions.jl"]
+Pages = ["types/type_functions.jl"]
 Private = false
 ```

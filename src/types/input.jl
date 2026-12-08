@@ -80,11 +80,11 @@ abstract type Gaussian end
 """
     VacuumState()
 
-Type used to notify that the input is made of the vacuum state.
+The vacuum state: zero displacement and covariance matrix ``I`` (ħ = 2).
 
     Fields:
-        displacement::Vector{Complex}
-        covariance_matrix::Matrix{Complex}
+        displacement::Vector{Float64}
+        covariance_matrix::Matrix{Float64}
 """
 struct VacuumState <: Gaussian
 
@@ -100,12 +100,14 @@ end
 """
     CoherentState(displacement_parameter::Complex)
 
-Type used to notify that the input is made of a coherent state.
+A coherent state ``|α⟩`` with `displacement_parameter` ``α``: displacement
+``2(\\operatorname{Re} α, \\operatorname{Im} α)`` and covariance matrix ``I`` (ħ = 2). Its
+mean photon number is ``|α|^2``.
 
     Fields:
         - displacement_parameter::Complex
-        - displacement::Vector{Complex}
-        - covariance_matrix::Matrix{Complex}
+        - displacement::Vector{Float64}
+        - covariance_matrix::Matrix{Float64}
 """
 struct CoherentState <: Gaussian
 
@@ -124,12 +126,13 @@ end
 """
     ThermalState(mean_photon_number::Real)
 
-Type used to notify that the input is made of a thermal state.
+A thermal state with `mean_photon_number` ``\\bar n``: zero displacement and covariance
+matrix ``(2\\bar n + 1) I`` (ħ = 2).
 
     Fields:
         mean_photon_number::Real
-        displacement::Vector{Complex}
-        covariance_matrix::Matrix{Complex}
+        displacement::Vector{Float64}
+        covariance_matrix::Matrix{Float64}
 """
 struct ThermalState <: Gaussian
 
@@ -148,12 +151,14 @@ end
 """
     SingleModeSqueezedVacuum(squeezing_parameter::Real)
 
-Type used to notify that the input is made of single mode squeezed state.
+A single-mode squeezed vacuum with `squeezing_parameter` ``r``: zero displacement and
+covariance matrix ``\\operatorname{diag}(e^{-2r}, e^{2r})`` in ``(x, p)`` order (ħ = 2),
+squeezed in ``x`` for ``r > 0``. Its mean photon number is ``\\sinh^2 r``.
 
     Fields:
         - squeezing_parameter::Real
-        - displacement::Vector{Complex}
-        - covariance_matrix::Matrix{Complex}
+        - displacement::Vector{Float64}
+        - covariance_matrix::Matrix{Float64}
 """
 struct SingleModeSqueezedVacuum <: Gaussian
 
@@ -342,6 +347,11 @@ we distinct input of [`Bosonic`](@ref) Fock states with indistinguishable Gaussi
 
 The parameter vector has one entry per mode (`r.m` entries);
 entries for vacuum modes are ignored.
+
+The fields `displacement` and `covariance_matrix` hold the state of all `m` modes in
+xpxp order ``(x_1, p_1, …, x_m, p_m)``, with ħ = 2; [`xxpp_state`](@ref) returns them in
+the xxpp order used by [`gbs_probability`](@ref) and [`gaussian_sampler_PNRD`](@ref).
+See the "Gaussian states" page for the conventions.
 """
 struct GaussianInput{T<:Gaussian}
 

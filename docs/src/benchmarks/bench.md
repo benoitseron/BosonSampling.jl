@@ -15,4 +15,10 @@ is related to the permanent of ``U`` through
 Having an intensive usage of the [`Ryser's`](https://en.wikipedia.org/wiki/Computing_the_permanent#Ryser_formula) algorithm to compute such probabilities,
 we compare here the running time of the latter algorithm from different implementations to compute the permanent of Haar distributed random matrices of dimension `n`:
 
+!!! note
+    These benchmarks were made with the permanent functions of earlier versions. The
+    package now computes permanents with
+    [MatrixPermanents.jl](https://github.com/randsley/MatrixPermanents.jl); see its
+    [benchmarks](https://randsley.github.io/MatrixPermanents.jl/stable/benchmarks/).
+
 ![perm](permanents_bench1.png)

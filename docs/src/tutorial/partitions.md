@@ -14,13 +14,13 @@ Let us now guide you through how to use this package to compute these quantities
 
 Subsets are defined as follow
 
-    s1 = Subset([1,1,0,0,0])
+    julia> s1 = Subset([1,1,0,0,0]);
 
 By construction, we do not allow for Subsets to overlap (although there is no theoretical limitation, it is inefficient and messy in practice if considering photon conservation). This can be checked as follow
 
-    s1 = Subset([1,1,0,0,0])
-    s2 = Subset([0,0,1,1,0])
-    s3 = Subset([1,0,1,0,0])
+    julia> s1 = Subset([1,1,0,0,0]);
+    julia> s2 = Subset([0,0,1,1,0]);
+    julia> s3 = Subset([1,0,1,0,0]);
 
     julia> check_subset_overlap([s1,s2,s3]) # will fail
     ERROR: ArgumentError: subsets overlap
@@ -31,15 +31,15 @@ By construction, we do not allow for Subsets to overlap (although there is no th
 
 Consider now the case of partition of the output modes. A partition is composed of multiple subsets. Consider for instance the Hong-Ou-Mandel effect, where we will take the first mode as the first subset, and likewise for the second. (Note that in general subsets will span more than one mode.)
 
-    n = 2
-    m = 2
+    julia> n = 2;
+    julia> m = 2;
 
-    input_state = Input{Bosonic}(first_modes(n,m))
+    julia> input_state = Input{Bosonic}(first_modes(n,m));
 
-    set1 = [1,0]
-    set2 = [0,1]
-    physical_interferometer = Fourier(m)
-    part = Partition([Subset(set1), Subset(set2)])
+    julia> set1 = [1,0];
+    julia> set2 = [0,1];
+    julia> physical_interferometer = Fourier(m);
+    julia> part = Partition([Subset(set1), Subset(set2)]);
 
 A partition can either span all modes or not (such as the above subset). This can be checked with
 
@@ -67,24 +67,24 @@ One can directly compute the various probabilities of photon counts through
 
 And alternative, cleaner way is to use the formalism of an [`Event`](@ref). For this we present an example with another setup, where subsets span multiple modes and the partition is incomplete
 
-      n = 2
-      m = 5
+    julia> n = 2;
+    julia> m = 5;
 
-      s1 = Subset([1,1,0,0,0])
-      s2 = Subset([0,0,1,1,0])
+    julia> s1 = Subset([1,1,0,0,0]);
+    julia> s2 = Subset([0,0,1,1,0]);
 
-      part = Partition([s1,s2])
+    julia> part = Partition([s1,s2]);
 
 We can choose to observe the probability of a single, specific output pattern. In this case, let's choose the case where we find two photons in the first bin, and no photons in the second. We define a [`PartitionOccupancy`](@ref) to represent this data
 
-    part_occ = PartitionOccupancy(ModeOccupation([2,0]),n,part)
+    julia> part_occ = PartitionOccupancy(ModeOccupation([2,0]),n,part);
 
 And now let's compute this probability
 
-    i = Input{Bosonic}(first_modes(n,m))
-    o = PartitionCount(part_occ)
-    interf = RandHaar(m)
-    ev = Event(i,o,interf)
+    julia> i = Input{Bosonic}(first_modes(n,m));
+    julia> o = PartitionCount(part_occ);
+    julia> interf = RandHaar(m);
+    julia> ev = Event(i,o,interf);
 
     julia> compute_probability!(ev)
 
@@ -94,8 +94,8 @@ And now let's compute this probability
 
 More generally, one will be interested in the probabilities of all possible outputs. This is done as follows
 
-    o = PartitionCountsAll(part)
-    ev = Event(i,o,interf)
+    julia> o = PartitionCountsAll(part);
+    julia> ev = Event(i,o,interf);
 
     julia> compute_probability!(ev)
 

@@ -4,6 +4,10 @@
 Sample partially-distinguishable photons through a lossy interferometer, which
 runs (at most) in ``O(n2^m + Poly(n,m))`` time.
 
+Despite its name, `loss` is the probability that each photon is **not** lost (the
+transmission): `loss = 1` means no loss. The input must have a one-parameter model of
+partial distinguishability, such as [`OneParameterInterpolation`](@ref).
+
 !!! note "Reference"
     [https://arxiv.org/pdf/1907.00022.pdf](https://arxiv.org/pdf/1907.00022.pdf)
 """

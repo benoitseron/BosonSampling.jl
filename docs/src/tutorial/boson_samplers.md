@@ -49,7 +49,7 @@ The output vector of length `n` tells us which of the output modes contain a pho
 
 ## Noisy sampler
 
-We present here the current best known approximate sampler, based on truncating probabilities in `k` perfectly interfering bosons and `n-k` perfectly distinguishable ones, an algorithm from [https://arxiv.org/pdf/1907.00022.pdf](https://arxiv.org/pdf/1907.00022.pdf). This decomposition is successful when some partial distinguishability is present. By simplicity, we restrict to the colloquial model of a one parameter `x` describing the overlap between two different photons (assumed to be equal for all pairs), which is implemented with [`OneParameterInterpolation`](@ref). Similarly, loss is also accounted for.
+We present here the current best known approximate sampler, based on truncating probabilities in `k` perfectly interfering bosons and `n-k` perfectly distinguishable ones, an algorithm from [https://arxiv.org/pdf/1907.00022.pdf](https://arxiv.org/pdf/1907.00022.pdf). This decomposition is successful when some partial distinguishability is present. By simplicity, we restrict to the colloquial model of a one parameter `x` describing the overlap between two different photons (assumed to be equal for all pairs), which is implemented with [`OneParameterInterpolation`](@ref). Similarly, loss is also accounted for: despite its name, the `loss` keyword is the probability that a photon is **not** lost.
 
 Let us now explain the usage of this algorithm. As before, one creates an input of particles that are not completely indistinguishable from [`OneParameterInterpolation`](@ref)
 
@@ -59,10 +59,10 @@ Let us now explain the usage of this algorithm. As before, one creates an input 
 
     julia> my_input = Input{OneParameterInterpolation}(my_mode_occupation, my_distinguishability_param);
 
-and still using `my_interf` with some loss `η=0.7`, one simulates our noisy boson
-sampling experiment  with
+and still using `my_interf`, with each photon surviving with probability `0.7`, one
+simulates our noisy boson sampling experiment with
 
-    julia> res = noisy_sampler(input=my_input, reflectivity=η, interf=my_interf)
+    julia> res = noisy_sampler(input=my_input, loss=0.7, interf=my_interf)
     3-element Vector{Int64}:
      5
      7
@@ -115,7 +115,7 @@ Gaussian inputs, such as squeezed vacuum, are sampled with [`gaussian_sampler`](
 
 With photon-number-resolving detectors (`FockSample`) the samples are post-selected on `mean_val` photons in total; `mean_val = nothing` keeps every photon number. The chain is thinned: after `burn_in` steps, every `thinning`-th state is returned, so neighbouring samples can repeat. A squeezed vacuum without displacement only produces even photon numbers, so an odd `mean_val` is an error.
 
-The exact probability of a pattern is given by [`gbs_probability`](@ref), from the covariance matrix and displacement of the output state (see the [Gaussian states](@ref) conventions):
+The exact probability of a pattern is given by [`gbs_probability`](@ref), from the covariance matrix and displacement of the output state (see the [Gaussian states](../functions/gaussian.md) page for the conventions):
 
     julia> V, R = apply_interferometer(xxpp_state(input)..., interf.U);
 
