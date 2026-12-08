@@ -92,3 +92,34 @@ Finally, we repeat the steps to simulate fully distinguishable particles by usin
      0
      1
      0
+
+## Gaussian boson sampler
+
+Gaussian inputs, such as squeezed vacuum, are sampled with [`gaussian_sampler`](@ref), which implements the Metropolis independence sampler of [Bulmer et al.](https://doi.org/10.1126/sciadv.abl9236) An experiment is a [`GaussianEvent`](@ref): an input state, a measurement and, optionally, an interferometer, which may be lossy.
+
+    julia> m = 4;
+
+    julia> input = GaussianInput{SingleModeSqueezedVacuum}(first_modes(4, m), fill(0.6, m));
+
+    julia> interf = RandHaar(m);
+
+    julia> ev = GaussianEvent(input, FockSample(), interf);
+
+    julia> samples = gaussian_sampler(ev; nsamples = 5, burn_in = 100, thinning = 10, mean_val = 4)
+    5-element Vector{Vector{Int64}}:
+     [0, 0, 0, 4]
+     [0, 0, 0, 4]
+     [0, 0, 2, 2]
+     [2, 2, 0, 0]
+     [2, 1, 1, 0]
+
+With photon-number-resolving detectors (`FockSample`) the samples are post-selected on `mean_val` photons in total; `mean_val = nothing` keeps every photon number. The chain is thinned: after `burn_in` steps, every `thinning`-th state is returned, so neighbouring samples can repeat. A squeezed vacuum without displacement only produces even photon numbers, so an odd `mean_val` is an error.
+
+The exact probability of a pattern is given by [`gbs_probability`](@ref), from the covariance matrix and displacement of the output state (see the [Gaussian states](@ref) conventions):
+
+    julia> V, R = apply_interferometer(xxpp_state(input)..., interf.U);
+
+    julia> gbs_probability(V, R, [2, 2, 0, 0])
+    0.009897372419736861
+
+Threshold detectors (`ThresholdDetection`) are also supported, but not yet together with an interferometer.

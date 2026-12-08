@@ -306,7 +306,7 @@ o = FockSample()
 
 ev = GaussianEvent(i,o)
 
-gaussian_sampler(ev,nsamples=120,burn_in=20,thinning_rate=10)
+gaussian_sampler(ev,nsamples=120,burn_in=20,thinning=2)
 
 typeof(o)
 

@@ -17,6 +17,25 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   `passive_symplectic` convert between conventions. The conventions are listed in
   `src/boson_samplers/gaussian_tools.jl` and on the new "Gaussian states" docs page.
 
+### Changed
+
+- `gaussian_sampler` (photon-number-resolving detectors) is rewritten (#66):
+  - it applies the event's interferometer, unitary or lossy; before, the interferometer
+    was ignored and the samples were those of the input state;
+  - displaced and mixed states are sampled correctly: the displacement drawn from the
+    classical noise had the wrong mean, and its quadratures were reordered twice;
+  - it returns `nsamples` samples: after `burn_in` steps, every `thinning`-th state of the
+    chain, repeats included. Before, it returned the chain states from `burn_in` to
+    `burn_in + thinning_rate`, without thinning;
+  - an odd `mean_n` that a pure, undisplaced state can never produce is an error, instead
+    of an endless loop; `max_tries` bounds the search for a proposal with `mean_n`
+    photons;
+  - it also accepts a covariance matrix and displacement directly:
+    `gaussian_sampler_PNRD(V, R; mean_n, …)`.
+- The `thinning_rate` keyword of `gaussian_sampler` is deprecated in favour of `thinning`.
+- The threshold-detector sampler throws an error when given an interferometer, which it
+  would ignore; its rewrite is still to come (#66).
+
 ### Fixed
 
 - `hafnian(A; loop = true)` was wrong for complex matrices with a nonzero diagonal (its
