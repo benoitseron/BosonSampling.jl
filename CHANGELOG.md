@@ -39,6 +39,22 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ### Fixed
 
+- `H_matrix`, and so `full_bunching_probability`, used the columns of the interferometer
+  matrix as inputs, while the rest of the package uses rows: for a given interferometer,
+  the bunching probability was that of the transposed interferometer (averages over
+  Haar-random interferometers were right). With a complex Gram matrix, the Gram factor
+  was also transposed. Both are checked against direct summation. (#96)
+- `bunching_probability_brute_force_bosonic` could not run (it used an undefined
+  variable and a missing field). It is replaced by `bunching_probability_brute_force`,
+  which sums the output probabilities for any input; the old name is deprecated.
+- `GeneralLossInterferometer` could not be constructed, and its matrix was the transpose
+  of the documented `V * Diagonal(η) * W`. It now accepts any real vector `η`.
+  (#97)
+- `virtual_interferometer_uniform_loss(interf::Interferometer, η)` ignored `η`.
+- The docstrings of `UniformLossInterferometer` and `GeneralLossInterferometer` called
+  `η` a transmissivity; it is a transmission amplitude (survival probability `η^2`), as
+  for the circuit elements. (#94)
+
 - `hafnian(A; loop = true)` was wrong for complex matrices with a nonzero diagonal (its
   loop terms were complex-conjugated), failed for odd sizes and for the empty matrix,
   and rejected matrices that are symmetric only up to rounding errors. (#66)
