@@ -28,13 +28,12 @@
 - **Reference values in tests** must be reproducible: seed random inputs, or check
   properties that hold for every draw.
 - **Releases:** bump `version` in Project.toml and date CHANGELOG.md, then comment
-  `@JuliaRegistrator register` on the commit. The `DOCUMENTER_KEY` deploy key is dead, so
-  TagBot runs with `GITHUB_TOKEN` only: if the release commit changes anything in
-  `.github/workflows` since the last tag, TagBot cannot push the tag; tag it by hand
-  (`git tag -a vX.Y.Z <sha> -m 'vX.Y.Z' && git push upstream vX.Y.Z`) and create the GitHub
-  release. A tag TagBot does create does not trigger CI, so build the stable docs with
-  `gh workflow run ci.yml --ref vX.Y.Z`. Restore the `ssh:` input in TagBot.yml once a new
-  deploy key exists.
+  `@JuliaRegistrator register` on the commit. When the registration merges, TagBot tags
+  the release with the `DOCUMENTER_KEY` deploy key (renewed 2026-12-08), which also
+  works for commits that change `.github/workflows`; the tag push triggers CI, which
+  deploys the stable docs. If a tag is missing, tag by hand
+  (`git tag -a vX.Y.Z <sha> -m 'vX.Y.Z' && git push upstream vX.Y.Z`) and create the
+  GitHub release. The same key lets CompatHelper's pull requests trigger CI.
 
 ## Overview
 
