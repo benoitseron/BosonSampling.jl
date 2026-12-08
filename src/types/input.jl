@@ -115,8 +115,8 @@ struct CoherentState <: Gaussian
 
     function CoherentState(displacement_parameter::Complex)
         new(displacement_parameter,
-            sqrt(2) * [real(displacement_parameter); imag(displacement_parameter)],
-            [1/2 0; 0 1/2])
+            2 * [real(displacement_parameter); imag(displacement_parameter)],
+            [1.0 0.0; 0.0 1.0])
     end
 
 end
@@ -140,7 +140,7 @@ struct ThermalState <: Gaussian
     function ThermalState(mean_photon_number::Real)
         new(mean_photon_number,
             zeros(2),
-            [mean_photon_number+1/2 0; 0 mean_photon_number+1/2])
+            [2mean_photon_number+1 0; 0 2mean_photon_number+1])
     end
 
 end
