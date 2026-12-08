@@ -4,6 +4,23 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `rand_haar`, and so `RandHaar`, did not sample from the Haar measure: the QR factor `Q`
+  was used without correcting its column phases, so for example `Re U[1,1]` was always
+  negative. Results averaged over `RandHaar` interferometers were biased. (#40)
+- `GaussianInput{CoherentState}` could not be constructed.
+- `GaussianInput` checks that it gets one parameter per mode, instead of failing with a
+  `BoundsError` or silently ignoring extra parameters. (#80)
+- The docstrings of `UniformLossInterferometer` and `GaussianInput` list the constructors
+  that exist. (#79)
+
+### Changed
+
+- `cliffords_sampler` sorts its sample in place. (#74)
+
 ## [1.1.0] - 2026-12-08
 
 ### Changed

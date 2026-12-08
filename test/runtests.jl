@@ -204,5 +204,6 @@ include("tools.jl")
 	include("one_way_function.jl")
 	include("permanents.jl")
 	include("samplers.jl")
+	include("random_unitaries_and_inputs.jl")
 
 end

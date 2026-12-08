@@ -84,14 +84,18 @@ end
 """
 	rand_haar(n::Int)
 
-Returns a ``n``-by-``n`` Haar distributed unitary matrix following [https://case.edu/artsci/math/esmeckes/Meckes_SAMSI_Lecture2.pdf](https://case.edu/artsci/math/esmeckes/Meckes_SAMSI_Lecture2.pdf).
+Returns a ``n``-by-``n`` Haar distributed unitary matrix.
+
+The QR decomposition of a matrix of i.i.d. complex Gaussians gives a unitary `Q`, but `Q`
+alone is not Haar distributed: its columns carry the phase convention of the QR algorithm.
+Multiplying each column by the phase of the matching diagonal entry of `R` removes it
+(F. Mezzadri, "How to generate random matrices from the classical compact groups",
+Notices of the AMS 54, 592 (2007)).
 """
 function rand_haar(n::Int)
-
-    """generates a Haar distributed unitary matrix of size n*n"""
-    # follows https://case.edu/artsci/math/esmeckes/Meckes_SAMSI_Lecture2.pdf
-
-    qr(randn(ComplexF64, n,n)).Q
+    F = qr(randn(ComplexF64, n, n))
+    d = diag(F.R)
+    return Matrix(F.Q) * Diagonal(d ./ abs.(d))
 end
 
 function matrix_test(n::Int)
