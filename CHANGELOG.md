@@ -4,9 +4,7 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [semantic versioning](https://semver.org/).
 
-## [Unreleased] (1.1.0)
-
-Release 1.1.0 waits until MatrixPermanents.jl is registered in the General registry.
+## [1.1.0] - 2026-12-08
 
 ### Changed
 
