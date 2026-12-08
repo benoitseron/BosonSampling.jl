@@ -6,10 +6,8 @@
   `julia +lts` and `julia +release`.
 - **Permanents** come from [MatrixPermanents.jl](https://github.com/randsley/MatrixPermanents.jl):
   `permanent` is `MatrixPermanents.permanent`, re-exported. `hafnian`, `ryser_tensor` and
-  `naive_tensor` live in `src/permanents/` (moved from Permanents.jl). Until MatrixPermanents
-  is registered, `[sources]` in Project.toml points to its repository; Julia 1.10 ignores
-  `[sources]`, so there run `Pkg.add(url = "https://github.com/randsley/MatrixPermanents.jl")`
-  in a scratch copy first (do not commit the resulting Project.toml change).
+  `naive_tensor` live in `src/permanents/` (moved from Permanents.jl). MatrixPermanents is
+  registered in General, so no `[sources]` entry is needed.
 - **Tests:** `julia +release --project=. -e 'using Pkg; Pkg.test()'` (about 1 minute,
   ~9000 tests). Run on both versions before pushing. CI (`.github/workflows/ci.yml`) runs
   lts and 1 on Ubuntu and macOS, plus the docs build.
@@ -29,6 +27,14 @@
   files reached from `include(...)` in `src/BosonSampling.jl` are package code.
 - **Reference values in tests** must be reproducible: seed random inputs, or check
   properties that hold for every draw.
+- **Releases:** bump `version` in Project.toml and date CHANGELOG.md, then comment
+  `@JuliaRegistrator register` on the commit. The `DOCUMENTER_KEY` deploy key is dead, so
+  TagBot runs with `GITHUB_TOKEN` only: if the release commit changes anything in
+  `.github/workflows` since the last tag, TagBot cannot push the tag; tag it by hand
+  (`git tag -a vX.Y.Z <sha> -m 'vX.Y.Z' && git push upstream vX.Y.Z`) and create the GitHub
+  release. A tag TagBot does create does not trigger CI, so build the stable docs with
+  `gh workflow run ci.yml --ref vX.Y.Z`. Restore the `ssh:` input in TagBot.yml once a new
+  deploy key exists.
 
 ## Overview
 
