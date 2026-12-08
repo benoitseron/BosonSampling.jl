@@ -1,6 +1,6 @@
 name = "BosonSampling"
 uuid = "4f11539d-f4e6-47f3-a15e-0809978c3ed1"
-version = "1.1.0"
+version = "1.2.0"
 authors = ["Benoît Seron <benoitseron@gmail.com> and Antoine Restivo <antoinerestivo@hotmail.fr>"]
 
 [deps]
