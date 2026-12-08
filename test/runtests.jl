@@ -206,5 +206,6 @@ include("tools.jl")
 	include("samplers.jl")
 	include("random_unitaries_and_inputs.jl")
 	include("gaussian_probabilities.jl")
+	include("gaussian_sampler.jl")
 
 end
