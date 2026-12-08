@@ -4,6 +4,13 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- PrettyTables 3 replaces PrettyTables 1, which depended on the deprecated Formatting.jl.
+  Tables print as before.
+
 ## [1.2.0] - 2026-12-08
 
 ### Added
