@@ -70,20 +70,18 @@ mutable struct Event{TIn<:InputType, TOut<:OutputMeasurementType}
 		# computations
 
 		if (LossParameters(typeof(interferometer)) == IsLossy())
-			if input_state.m != 2*interferometer.m_real
-				#println("converting Input to lossy")
-				input_state = to_lossy(input_state)
+			if input_state.m == interferometer.m_real
+				input_state = to_lossy(input_state, interferometer.m)
 			end
 
 			if StateMeasurement(typeof(output_measurement)) == FockStateMeasurement()
 
 				if output_measurement.s == nothing
 
-					output_measurement.s = ModeOccupation(zeros(2*interferometer.m))
+					output_measurement.s = ModeOccupation(zeros(Int, interferometer.m))
 
-				elseif output_measurement.s.m != 2*interferometer.m_real
-					#println("converting Output to lossy")
-					to_lossy!(output_measurement)
+				elseif output_measurement.s.m == interferometer.m_real
+					to_lossy!(output_measurement, interferometer.m)
 				end
 			end
 
@@ -187,7 +185,9 @@ function possible_threshold_detections(ev::Event)
 	if is_lossless(ev)
     	return possible_threshold_detections(n,ev.output_measurement, lossy = false)
 	else
-		return possible_threshold_detections(n, remove_lossy_part(ev.output_measurement.s).state, lossy = true)
+		m_real = ev.interferometer.m_real
+		return possible_threshold_detections(n, ev.output_measurement.s.state[1:m_real], lossy = true,
+		                                     m_environment = ev.interferometer.m - m_real)
 	end
 
 end

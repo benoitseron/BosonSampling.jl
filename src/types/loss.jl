@@ -77,32 +77,35 @@ end
 
 """
     to_lossy(s::Subset)
+    to_lossy(s::Subset, m::Int)
 
-Transforms a subset of size `m` into a `2m` one with the last `m` modes being a empty (the environment modes).
+Extends a subset of the `m_real` physical modes to `m` modes (by default `2 m_real`), the
+extra modes being the environment modes, outside the subset.
 """
-function to_lossy(s::Subset)
+function to_lossy(s::Subset, m::Int = 2 * length(s.subset))
     subset = s.subset
-    new_subset = zeros(Int, 2*length(subset))
+    new_subset = zeros(Int, m)
     new_subset[1:length(subset)] .= subset
     Subset(new_subset)
 end
 
 """
     to_lossy(part::Partition)
+    to_lossy(part::Partition, m::Int)
 
-Transforms a partition of size `m` into a `2m` one with the last `m` modes being a subset (the environment modes).
+Extends a partition of the `m_real` physical modes to `m` modes (by default `2 m_real`):
+the environment modes `m_real + 1, …, m` form an extra subset, the last one.
 """
-function to_lossy(part::Partition)
+function to_lossy(part::Partition, m::Int = 2 * part.subsets[1].m)
 
-    n = part.subsets[1].n
-    m = part.subsets[1].m
+    m_real = part.subsets[1].m
 
-    environment = Subset(last_modes(m,2m))
+    environment = Subset(last_modes(m - m_real, m))
 
     new_subsets =  Vector{Subset}()
 
     for subset in part.subsets
-        push!(new_subsets, to_lossy(subset))
+        push!(new_subsets, to_lossy(subset, m))
     end
 
     push!(new_subsets, environment)
@@ -113,24 +116,20 @@ end
 
 """
     to_lossy(mo::ModeOccupation)
+    to_lossy(mo::ModeOccupation, m::Int)
 
-Transforms a `ModeOccupation` into the same with extra padding to account for the environment modes.
+Pads a `ModeOccupation` with empty environment modes, to `m` modes (by default twice as
+many).
 """
-function to_lossy(mo::ModeOccupation)
+to_lossy(mo::ModeOccupation, m::Int = 2 * mo.m) = ModeOccupation(to_lossy(mo.state, m))
 
-    cat(mo,zeros(mo))
+to_lossy(t::ThresholdModeOccupation, m::Int = 2 * length(t.state)) =
+    ThresholdModeOccupation(to_lossy(t.state, m))
 
-end
+function to_lossy(state::Vector{Int}, m::Int = 2 * length(state))
 
-function to_lossy(t::ThresholdModeOccupation)
-
-    ThresholdModeOccupation(vcat(t.state, zeros(Int, length(t.state))))
-
-end
-
-function to_lossy(state::Vector{Int})
-
-    vcat(state,zeros(eltype(state), length(state)))
+    m >= length(state) || throw(ArgumentError("cannot pad $(length(state)) modes to $m"))
+    vcat(state, zeros(eltype(state), m - length(state)))
 
 end
 
@@ -150,17 +149,17 @@ function to_lossy(interf::Interferometer)
 
 end
 
-function to_lossy(i::Input{T}) where {T<:InputType}
+function to_lossy(i::Input{T}, m::Int = 2 * i.m) where {T<:InputType}
 
-    Input{T}(to_lossy(i.r), i.n, 2*i.m, i.G, i.distinguishability_param)
+    Input{T}(to_lossy(i.r, m), i.n, m, i.G, i.distinguishability_param)
 
 end
 
-function to_lossy!(o::OutputMeasurementType)
+function to_lossy!(o::OutputMeasurementType, m::Int = 2 * o.s.m)
 
     # if StateMeasurement(typeof(output_measurement)) == FockStateMeasurement
     if StateMeasurement(typeof(o)) == FockStateMeasurement()
-        o.s = to_lossy(o.s)
+        o.s = to_lossy(o.s, m)
     else
 
         error("not implemented")
@@ -397,7 +396,7 @@ function lossless_state(state::Vector{Int}, ev::Event)
 
     if StateMeasurement(ev) == FockStateMeasurement()
 
-        is_lossy(ev) ? state[1:Int(length(state) / 2)] : state
+        is_lossy(ev) ? state[1:ev.interferometer.m_real] : state
 
     else
         error("lossless_state is not implemented for this type of measurement")

@@ -31,7 +31,23 @@ LossParameters(::Type{LosslessCircuit}) = IsLossless()
 """
     LossyCircuit(m_real::Int)
 
-Lossy `Interferometer` constructed from `circuit_elements`.
+Lossy `Interferometer` on `m_real` physical modes, built from `circuit_elements` with
+[`add_element_lossy!`](@ref) (lossless elements can be added with it too).
+
+Each loss element (a [`LossyLine`](@ref), each arm of a [`LossyBeamSplitter`](@ref), …)
+sends its lost photons to an environment mode of its own, so that a lost photon can never
+re-enter the circuit. The circuit has `m = m_real + k` modes: the physical modes
+`1, …, m_real`, then the `k` environment modes in the order the elements were added. A loss
+element adds its environment modes even when it loses nothing (`η_loss = 1`), so that the
+size of the circuit depends only on its elements. `environment_modes[j]` is the physical mode whose loss is recorded in mode `m_real + j`.
+
+    Fields:
+        - m_real::Int: number of physical modes
+        - m::Int: number of modes, environment included
+        - circuit_elements::Vector{Interferometer}
+        - environment_modes::Vector{Int}
+        - U_physical: the `m_real × m_real` physical block of `U`
+        - U: the `m × m` matrix of the circuit
 """
 mutable struct LossyCircuit <: Circuit
 
@@ -39,10 +55,11 @@ mutable struct LossyCircuit <: Circuit
     m::Int
     circuit_elements::Vector{Interferometer}
     U_physical::Union{Matrix{Complex}, Nothing} # physical matrix
-    U::Union{Matrix{Complex}, Nothing} # virtual 2m*2m interferometer
+    U::Union{Matrix{Complex}, Nothing} # m × m matrix, environment modes included
+    environment_modes::Vector{Int} # physical mode whose loss each environment mode records
 
     function LossyCircuit(m_real::Int)
-        new(m_real, 2*m_real, [], nothing, nothing)
+        new(m_real, m_real, [], nothing, nothing, Int[])
     end
 
 end
@@ -309,42 +326,60 @@ end
 #
 # end
 
+"""
+    add_element_lossy!(circuit::LossyCircuit, interf::Interferometer, target_modes_in::ModeList, target_modes_out::ModeList = target_modes_in)
+
+Adds the element `interf` to `circuit`, acting on the physical modes `target_modes_in`
+(a [`ModeList`](@ref) over the `circuit.m_real` physical modes). The element acts after the
+ones already in the circuit.
+
+If `interf` is lossy, each of its environment modes becomes a new environment mode of the
+circuit, appended after the existing ones, and the matrix of the circuit grows accordingly.
+Lossless elements add no mode.
+"""
 function add_element_lossy!(circuit::LossyCircuit, interf::Interferometer, target_modes_in::ModeList, target_modes_out::ModeList = target_modes_in)
 
-    # @warn "health checks commented"
+    target_modes_in.m == circuit.m_real && target_modes_out.m == circuit.m_real ||
+        throw(ArgumentError("target modes must be given over the $(circuit.m_real) physical modes"))
 
-    if !(LossParameters(typeof(interf)) == IsLossy())
-        # convert to a LossyInterferometer any lossless element just for size requirements and consistency
-
-        #println("converting to lossy")
-        interf = to_lossy(interf)
-
+    U_el = interf.U
+    if is_lossy(interf)
+        k_real = interf.m_real
+        env_el = collect((k_real + 1):interf.m)
+        env_of = hasproperty(interf, :environment_modes) && interf.environment_modes isa Vector{Int} ?
+                 e -> interf.environment_modes[e - k_real] : e -> e - k_real
+    else
+        k_real = interf.m
+        env_el = Int[]
+        env_of = identity
     end
 
-    if target_modes_in.m != circuit.m_real
+    length(target_modes_in.modes) == k_real && length(target_modes_out.modes) == k_real ||
+        throw(ArgumentError("the element acts on $k_real physical modes"))
 
-        println("unexpected length")
+    n_new = length(env_el)
+    m_new = circuit.m + n_new
+    new_modes = (circuit.m + 1):m_new
 
-        if target_modes_in.m == 2*circuit.m_real
+    # the existing circuit leaves the new environment modes untouched
+    U = Matrix{ComplexF64}(I, m_new, m_new)
+    circuit.U === nothing || (U[1:circuit.m, 1:circuit.m] = circuit.U)
 
-            @warn "target_modes given with size 2*interf.m_real, discarding last m_real mode info and using the convention that mode i is lost into mode i+m_real"
-
-        else
-
-            @show circuit.m
-            @show target_modes_in.m
-            error("invalid size of target_modes_in.m")
-
+    sel = vcat(1:k_real, env_el)
+    rows = vcat(target_modes_in.modes, new_modes)
+    cols = vcat(target_modes_out.modes, new_modes)
+    u = Matrix{ComplexF64}(I, m_new, m_new)
+    for (a, i) in enumerate(rows), (b, j) in enumerate(cols)
+        u[i, j] = U_el[sel[a], sel[b]]
     end
 
-    end
+    circuit.U = U * u
+    circuit.m = m_new
+    append!(circuit.environment_modes, [target_modes_in.modes[env_of(e)] for e in env_el])
+    circuit.U_physical = circuit.U[1:circuit.m_real, 1:circuit.m_real]
+    push!(circuit.circuit_elements, interf)
 
-    # @show target_modes_in
-    # @show lossy_target_modes(target_modes_in)
-
-
-     add_element!(circuit, interf, lossy_target_modes(target_modes_in), lossy_target_modes(target_modes_out))
-
+    circuit.U
 end
 #
 # function add_element_lossy!(circuit::LossyCircuit, interf::Interferometer, target_modes_in::ModeOccupation, target_modes_out::ModeOccupation = target_modes_in)

@@ -72,7 +72,7 @@ end
               LoopSamplingParameters(n = n, η_loss_bs = nothing, η_loss_lines = 0.9 .* ones(n)),
               LoopSamplingParameters(n = n, η_loss_bs = 0.9 .* ones(n - 1), η_loss_lines = nothing))
         s = get_sample_loop(p)
-        @test length(s.state) == 2n
+        @test length(s.state) == p.interferometer.m > n    # time bins, then environment modes
         @test sum(s.state) == n
     end
     # without any loss the loop is a lossless circuit

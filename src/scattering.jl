@@ -561,11 +561,8 @@ function check_full_threshold_distribution(ev::Event)
 
     mc = ev_full_distribution.proba_params.probability
 
-    @show mc
-
     if is_lossy(interf)
-        println("Forgetting environment modes")
-        mc_thresholdised = to_threshold_lossy_full_distribution(mc)
+        mc_thresholdised = to_threshold_lossy_full_distribution(mc, interf.m_real)
     else
         mc_thresholdised = to_threshold(mc)
     end
@@ -574,9 +571,6 @@ function check_full_threshold_distribution(ev::Event)
 
     sort!(mc_thresholdised) 
     sort!(mc_threshold)
-
-    @show mc_thresholdised
-    @show mc_threshold
 
     mc_thresholdised.proba ≈ mc_threshold.proba
 

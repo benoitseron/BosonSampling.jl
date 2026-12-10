@@ -185,11 +185,8 @@ function set_interferometer!(interf::Interferometer, params::Union{PartitionSamp
 
     if LossParameters(typeof(interf)) == IsLossy()
 
-        @argcheck interf.m == 2*params.m
-
-        for field in [:mode_occ, :i,:part, :o]
-            getfield(params, field) = to_lossy(getfield(params, field))
-        end
+        # inputs and partitions are extended to the environment modes by the events
+        @argcheck interf.m_real == params.m
 
         if typeof(params) == PartitionSamplingParameters
             params.n_subsets += 1

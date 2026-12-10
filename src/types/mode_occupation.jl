@@ -307,7 +307,6 @@ function possible_threshold_detections_lossless(n::Int, state::Vector{Int})
 
     # finding the position of possible colliding photons
 
-    @show n, n_detected
     mode_configs_colliding_photons = all_mode_configurations(n - n_detected, n_detected, only_photon_number_conserving = true)
 
     possible_states = []
@@ -346,9 +345,9 @@ end
 
 Returns a list of all possible states that can be obtained from `state`, the state resulting from a threshold detection. 
 
-If `lossy` is true: you need to feed in the physical detected state, for instance with lossy HOM it would be [1,0]. The function will output a vector with length doubled, with all possible configurations of collisions/lost photons.
+If `lossy` is true: you need to feed in the physical detected state, for instance with lossy HOM it would be [1,0]. The function outputs the states on the physical modes followed by `m_environment` environment modes (by default as many as physical modes), with all possible configurations of collisions/lost photons.
 """
-function possible_threshold_detections(n::Int, state::Vector{Int}; lossy::Bool = false)
+function possible_threshold_detections(n::Int, state::Vector{Int}; lossy::Bool = false, m_environment::Int = length(state))
 
     if !lossy
 
@@ -408,11 +407,15 @@ function possible_threshold_detections(n::Int, state::Vector{Int}; lossy::Bool =
 
             if n_lost_this_detection == 0
 
-                possible_loss_patterns = [zeros(Int,m_physical)]
+                possible_loss_patterns = [zeros(Int, m_environment)]
+
+            elseif m_environment == 0
+
+                possible_loss_patterns = []    # no photon can be lost
 
             else
 
-                possible_loss_patterns = all_mode_configurations(n_lost_this_detection, m_physical, only_photon_number_conserving = true)
+                possible_loss_patterns = all_mode_configurations(n_lost_this_detection, m_environment, only_photon_number_conserving = true)
 
             end
 

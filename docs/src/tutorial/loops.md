@@ -46,8 +46,8 @@ params = LoopSamplingParameters(n = 3, m = 4, p_dark = 0.05, p_no_count = 0.05)
 get_sample_loop(params)
 ```
 
-The sample has `2m` entries: the time bins, then the environment modes that hold the lost
-photons (see the [Loss](loss.md) tutorial), here empty.
+The sample lists the time bins, then the environment modes that hold the lost photons, one
+for each loss element of the loop (see the [Loss](loss.md) tutorial), here empty.
 
 ## Loss in the delay line
 
@@ -58,7 +58,7 @@ photon going once around the loop survives with probability `η_loss_lines[i]^2`
 params = LoopSamplingParameters(n = 3, m = 4, η_loss_bs = nothing,
                                 η_loss_lines = fill(0.9, 4), η_loss_source = nothing)
 samples = [get_sample_loop(params) for _ in 1:500]
-lost = [sum(s.state[5:end]) for s in samples]
+lost = [sum(s.state[5:end]) for s in samples]   # the modes after the 4 time bins
 sum(lost) / length(lost)     # mean number of lost photons
 ```
 
