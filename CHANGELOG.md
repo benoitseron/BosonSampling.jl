@@ -24,6 +24,8 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   reconstruct the Gram matrix from samples, and `physical_tomography` simulates the
   whole experiment, with either estimator for the pairs. Interferometers follow the
   package convention: rows are inputs.
+- A Gram-matrix tomography tutorial, with a figure of the error against the number of
+  samples and the Theorem 1 bound (script in `docs/publication/gram_tomography/`).
 - Graphs.jl is a new dependency.
 - `minimize_over_unitary_matrices` (conjugate gradient over unitary matrices) is
   now loaded by `using BosonSampling`; before, its file had to be included by hand.
