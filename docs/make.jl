@@ -22,6 +22,7 @@ makedocs(
                 "Partitions" => "tutorial/partitions.md",
                 "Bunching" => "tutorial/bunching.md",
                 "Certification" => "tutorial/certification.md",
+                "Gram-matrix tomography" => "tutorial/gram_tomography.md",
                 "Optimization" => "tutorial/optimization.md",
                 "Counting statistics" => "tutorial/compute_distr.md",
                 "Circuits" => "tutorial/circuits.md",
