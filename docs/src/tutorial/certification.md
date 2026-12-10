@@ -1,32 +1,85 @@
 # Validation
 
-Let's now see how we can use the tools of this package to validate boson samplers. Suppose we are given experimental results, how do we know that the boson sampler works?
+How can we tell that a boson sampler works, from its samples? This tutorial shows two
+tools of the package: a Bayesian test between two hypotheses, and the comparison of
+photon-count distributions in partitions of the output modes.
 
-Multiple methods exist to achieve this. We will focus here on a more general scheme as developed by the authors, which encompasses the majority of the methods used in the literature.
+## Bayesian test
 
-To do this, we look at photon counting in partition of the output modes of the interferometer. Generating this distribution is efficient and described in an other section of this tutorial. Through this, we can for instance try to see if the experimental dataset is more coherent with the hypothesis of indistinguishable particles, versus that of distinguishable ones.
+The Bayesian test compares two hypotheses about the samples, for instance indistinguishable
+against distinguishable photons. It works directly on the output patterns of the
+experiment.
 
-We use a Bayesian test to do this. It can be used directly on the output patterns of the experiment, without grouping the modes into partitions.
+As an example, we generate 50 events from indistinguishable photons with
+[`generate_experimental_data`](@ref):
 
-As an example, we generate 50 events from indistinguishable photons with [`generate_experimental_data`](@ref):
+```@example certification
+using BosonSampling, Random
+Random.seed!(17)
 
-    julia> n = 4; m = 6;
+n, m = 4, 6
+interf = RandHaar(m)
+events = generate_experimental_data(n_events = 50, n = n, m = m, interf = interf, TIn = Bosonic)
+nothing # hide
+```
 
-    julia> interf = RandHaar(m);
+The two hypotheses are the probabilities of each event for indistinguishable photons
+([`p_B`](@ref)) and for distinguishable ones ([`p_D`](@ref)):
 
-    julia> events = generate_experimental_data(n_events = 50, n = n, m = m, interf = interf, TIn = Bosonic);
+```@example certification
+p_q = HypothesisFunction(p_B)
+p_a = HypothesisFunction(p_D)
+certif = Bayesian(events, p_q, p_a)
+certify!(certif)
+certif.confidence
+```
 
-The two hypotheses are the probabilities of each event for indistinguishable photons ([`p_B`](@ref)) and for distinguishable ones ([`p_D`](@ref)):
+`certif.confidence` is the probability that the events come from the first hypothesis, here
+indistinguishable photons, starting from equal odds. `certif.probabilities` holds its value
+before the first event and after each one. The test stops early once the odds pass 1000 to
+1 either way (the keywords `max_χ` and `min_χ` of [`certify!`](@ref)), so it shows how
+quickly the test decides:
 
-    julia> p_q = HypothesisFunction(p_B);
+```@example certification
+using Plots
+plot(0:length(certif.probabilities)-1, certif.probabilities; xlabel = "number of events",
+     ylabel = "confidence in p_B", legend = false, marker = :circle)
+```
 
-    julia> p_a = HypothesisFunction(p_D);
+With events from distinguishable photons the test goes the other way:
 
-    julia> certif = Bayesian(events, p_q, p_a);
+```@example certification
+events_d = generate_experimental_data(n_events = 50, n = n, m = m, interf = interf, TIn = Distinguishable)
+certif_d = Bayesian(events_d, p_q, p_a)
+certify!(certif_d)
+certif_d.confidence
+```
 
-    julia> certify!(certif);
+## Distance between distributions
 
-    julia> certif.confidence
-    0.9992760049346276
+For small systems, the samples can also be compared with the exact output distributions.
+[`full_distribution`](@ref) computes them, and [`tvd`](@ref) gives the total variation
+distance (without the factor ``1/2``):
 
-`certif.confidence` is the probability that the events come from the first hypothesis (here, indistinguishable photons), and `certif.probabilities` holds its value after each event. Your value will differ, since the interferometer and the events are random.
+```@example certification
+dist_b = full_distribution(Input{Bosonic}(first_modes(n, m)), interf)
+dist_d = full_distribution(Input{Distinguishable}(first_modes(n, m)), interf)
+tvd(dist_b.proba, dist_d.proba)
+```
+
+The empirical distribution of the 50 bosonic events is closer to the bosonic distribution
+than to the distinguishable one, although 50 events are far too few for an accurate
+histogram over all the patterns:
+
+```@example certification
+patterns = [o.state for o in dist_b.counts]
+frequencies = zeros(length(patterns))
+for ev in events
+    frequencies[findfirst(==(ev.output_measurement.s.state), patterns)] += 1 / length(events)
+end
+tvd(frequencies, dist_b.proba), tvd(frequencies, dist_d.proba)
+```
+
+For larger systems, the photon counts in a [partition](partitions.md) of the output modes
+take the place of the full distribution: their distribution is computed efficiently, and
+needs far fewer samples to estimate.

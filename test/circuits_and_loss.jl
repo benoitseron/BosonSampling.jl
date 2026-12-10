@@ -235,3 +235,23 @@ compute_probability!(ev)
 @test ev.proba_params.probability ≈ 0.
 
 end
+
+@testset "circuit elements compose in the order they are added" begin
+    Random.seed!(9)
+    # an element on all modes acts after the earlier ones, like a smaller element
+    A, B = RandHaar(3), RandHaar(3)
+    c = LosslessCircuit(3)
+    add_element!(circuit = c, interf = A, target_modes = [1, 2, 3])
+    add_element!(circuit = c, interf = PhaseShift(0.3), target_modes = [2])
+    add_element!(circuit = c, interf = B, target_modes = [1, 2, 3])
+    @test c.U ≈ A.U * Diagonal([1, exp(0.3im), 1]) * B.U
+    # Mach-Zehnder: a photon entering mode 1 leaves in mode 1 with probability sin²(ϕ/2)
+    for ϕ in (0.0, π / 3, π / 2, π)
+        mz = LosslessCircuit(2)
+        add_element!(circuit = mz, interf = BeamSplitter(1 / sqrt(2)), target_modes = [1, 2])
+        add_element!(circuit = mz, interf = PhaseShift(ϕ), target_modes = [1])
+        add_element!(circuit = mz, interf = BeamSplitter(1 / sqrt(2)), target_modes = [1, 2])
+        ev = Event(Input{Bosonic}(first_modes(1, 2)), FockDetection(ModeOccupation([1, 0])), mz)
+        @test compute_probability!(ev) ≈ sin(ϕ / 2)^2 atol = 1e-12
+    end
+end

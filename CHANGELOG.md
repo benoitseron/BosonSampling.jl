@@ -32,6 +32,11 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ### Changed
 
+- The tutorials run their examples when the documentation is built, so their output is
+  that of the current version. The Samplers and Loss tutorials are rewritten around
+  `Event` and `sample!`, with the partially distinguishable, lossy and detector models;
+  there are new examples in the other tutorials, a new Loops tutorial, and a worked
+  example of a new detector model in Implementing new models.
 - The Benchmarks page of the documentation now times the current samplers, with a
   script to reproduce it (`benchmarks/samplers_docs.jl`); permanent benchmarks are in
   MatrixPermanents.jl's documentation.
@@ -45,6 +50,18 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   sampler fix of June 2025) into a list of modes: `sample!(ev, η)` threw a `BoundsError` and
   the keyword method returned wrong outcomes. It also merged photons that share an input
   mode. Both are fixed and tested against the exact distributions.
+- `UniformLossInterferometer`, `GeneralLossInterferometer` and
+  `UserDefinedLossyInterferometer` could not be used in an `Event`: they lacked the
+  `LossParameters` trait. They are now lossy interferometers like `LossyCircuit`.
+- `get_sample_loop` failed on a field that `LoopSamplingParameters` does not have.
+- `visualize_sampling` accepts a `ModeOccupation`, such as the result of `sample!`, and
+  takes a `filename` keyword (`nothing` draws in memory).
+- Loading the package no longer prints a banner, and `certify!` no longer prints a debug
+  line for each event.
+- `add_element!` put an element acting on all the modes of a circuit before the elements
+  already added, instead of after them as for smaller elements. A Mach-Zehnder
+  interferometer built from two beam splitters and a phase shift therefore showed no
+  interference. Elements now always compose in the order they are added.
 - `minimize_over_unitary_matrices` passed the line-search polynomial to
   `PolynomialRoots.roots` in reverse order, so the step sizes were wrong and the
   optimization rarely converged. When the line search found no root it returned a

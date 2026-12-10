@@ -1,29 +1,45 @@
 # Bunching
 
-Boson bunching is at the heart of many quantum phenomena, and this package has multiple functions related to it in the context of linear optics.
+Boson bunching is at the heart of many quantum phenomena, and the package has several
+functions for it in linear optics.
 
-Given an interferometer `interf`, the probability to find all photons of a given input `i` (with a general state of distinguishability) in a subset `subset` of the output modes is given by
+Given an interferometer `interf`, the probability that all the photons of an input `i`, in
+any state of distinguishability, end up in a subset `subset` of the output modes is
 
-    full_bunching_probability(interf::Interferometer, i::Input, subset_modes::Subset)
+    full_bunching_probability(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
 
-(see [`full_bunching_probability`](@ref)). At the heart of this formula lies the matrix [`H_matrix`](@ref), describing the bunching properties of an interferometer and subset (see [Boson bunching is not
-maximized by indistinguishable particles](https://arxiv.org/abs/2203.01306)).
+(see [`full_bunching_probability`](@ref)). At the heart of this formula is the matrix
+[`H_matrix`](@ref), which describes the bunching properties of an interferometer and a
+subset (see [Boson bunching is not maximized by indistinguishable
+particles](https://arxiv.org/abs/2203.01306)).
 
-Although inefficient, we also provide a check function to evaluate the bunching probability by direct summation over the output patterns, for any input
+```@example bunching
+using BosonSampling, Random
+Random.seed!(5)
 
-    bunching_probability_brute_force(interf::Interferometer, i::Input, subset_modes::ModeOccupation)
+n, m = 3, 5
+interf = RandHaar(m)
+subset = ModeOccupation([1, 1, 0, 0, 0])
+i = Input{OneParameterInterpolation}(first_modes(n, m), 0.6)
+full_bunching_probability(interf, i, subset)
+```
 
-(see [`bunching_probability_brute_force`](@ref)) in order to check the implementation of the above functions.
+[`bunching_probability_brute_force`](@ref) sums the probabilities of all the output patterns
+with every photon in the subset instead. It is slow but checks the formula:
 
-For example:
+```@example bunching
+bunching_probability_brute_force(interf, i, subset)
+```
 
-    julia> n, m = 3, 5;
+The bunching probability changes with the distinguishability of the photons, here from
+distinguishable (`x = 0`) to indistinguishable (`x = 1`) photons:
 
-    julia> interf = RandHaar(m);
+```@example bunching
+using Plots
+xs = 0:0.05:1
+p = [full_bunching_probability(interf, Input{OneParameterInterpolation}(first_modes(n, m), x), subset) for x in xs]
+plot(xs, p; xlabel = "overlap x", ylabel = "bunching probability", legend = false, marker = :circle)
+```
 
-    julia> i = Input{OneParameterInterpolation}(first_modes(n, m), 0.6);
-
-    julia> subset = ModeOccupation([1, 1, 0, 0, 0]);
-
-    julia> full_bunching_probability(interf, i, subset) ≈ bunching_probability_brute_force(interf, i, subset)
-    true
+The paper above shows that indistinguishable photons do not always bunch the most: some
+partially distinguishable states, not of this one-parameter form, bunch more.

@@ -1,11 +1,72 @@
-# Defining new models
+# Implementing new models
 
-One of the strengths of this package is the ease with which users may implement new models, for instance, new types of detectors (noisy, gaussian, threshold,...) without modifying the overall package structure: all calls will be similarly written, allowing for a very easy change of model with no extra coding (apart from the model itself).
+New models, such as new detectors (noisy, threshold, inefficient…), can be added without
+changing the package: a new type and a method for it are enough, and every function that
+uses [`sample!`](@ref) or [`compute_probability!`](@ref) works with the new model. Julia
+compiles the new code like the package's own, so it runs as fast.
 
-For instance, one could implement a new [`OutputMeasurementType`](@ref) that would be similar to the [`FockDetection`](@ref) but would account for random dark-counts in the detectors, or detector (in)efficiency.
+## Example: inefficient detectors
 
-Moreover, this is done without loss of performance given Julia's fast execution times. This would be much harder to do efficiently in a package linking a fast but lengthy to code programming language (C, Fortran,...) with a user interface language linking the fast routines that is easy to write but slow to execute (Python,...).
+Suppose the detectors see each photon only with probability `η`. This is a new
+[`OutputMeasurementType`](@ref). Like [`FockSample`](@ref), it holds the observed
+[`ModeOccupation`](@ref) `s`, unknown until sampled, and its own parameter:
 
-Note however that you can also use the above trick with our package if you wish to use our fast functions with a Python interface.
+```@example models
+using BosonSampling, Random
+Random.seed!(29)
 
-It is thus, in the authors' opinion, a good choice to use Julia for experimentalists who may want to account for a lot of subtleties not included in this package (or simply proper to their own experiment) as well as for theorists who may be interested in implementing new theoretical models, say nonlinear boson sampling.
+mutable struct InefficientFockSample <: OutputMeasurementType
+    s::Union{ModeOccupation, Nothing}   # observed output, unknown until sampled
+    η::Real                             # probability that a photon is detected
+
+    InefficientFockSample(η::Real) = new(nothing, η)
+end
+```
+
+Sampling it means sampling the ideal output, then keeping each photon with probability `η`.
+A method of `sample!` for events with this measurement does it, reusing the package's
+samplers for the first step:
+
+```@example models
+function BosonSampling.sample!(ev::Event{TIn, InefficientFockSample}) where {TIn <: InputType}
+    ideal = sample!(Event(ev.input_state, FockSample(), ev.interferometer))
+    η = ev.output_measurement.η
+    detected = [count(_ -> rand() < η, 1:k) for k in ideal.state]
+    ev.output_measurement.s = ModeOccupation(detected)
+end
+```
+
+The new detector is now used like the others, for any input type:
+
+```@example models
+n, m = 4, 8
+interf = RandHaar(m)
+input = Input{Bosonic}(first_modes(n, m))
+sample!(Event(input, InefficientFockSample(0.5), interf))
+```
+
+On average `n η = 2` photons are detected:
+
+```@example models
+samples = [sample!(Event(input, InefficientFockSample(0.5), interf)) for _ in 1:2000]
+sum(s -> sum(s.state), samples) / length(samples)
+```
+
+Partially distinguishable photons go through the same code:
+
+```@example models
+sample!(Event(Input{OneParameterInterpolation}(first_modes(n, m), 0.8), InefficientFockSample(0.5), interf))
+```
+
+The package's [`DarkCountFockSample`](@ref) and [`RealisticDetectorsFockSample`](@ref) are
+written in the same way (see `src/boson_samplers/sample.jl`). A new model of probabilities
+adds a method of [`compute_probability!`](@ref) instead.
+
+## Why Julia
+
+A package that links fast code in a compiled language (C, Fortran) with an easy interface in
+a slow one (Python) makes such extensions hard: a new model must be written in the fast
+language to run fast. In Julia the new model is as fast as the package, which suits
+experimentalists who need the details of their own setup as well as theorists who want to
+try new models, such as nonlinear boson sampling. The package can still be called from
+Python; see the [Python API](python_API.md) tutorial.
