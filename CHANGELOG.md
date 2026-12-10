@@ -52,6 +52,10 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 - `visualize_sampling` accepts a `ModeOccupation`, such as the result of `sample!`, and
   takes a `filename` keyword (`nothing` draws in memory).
 - Loading the package no longer prints a banner.
+- `add_element!` put an element acting on all the modes of a circuit before the elements
+  already added, instead of after them as for smaller elements. A Mach-Zehnder
+  interferometer built from two beam splitters and a phase shift therefore showed no
+  interference. Elements now always compose in the order they are added.
 - `minimize_over_unitary_matrices` passed the line-search polynomial to
   `PolynomialRoots.roots` in reverse order, so the step sizes were wrong and the
   optimization rarely converged. When the line search found no root it returned a

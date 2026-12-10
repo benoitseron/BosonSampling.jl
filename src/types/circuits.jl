@@ -260,25 +260,15 @@ function add_element!(circuit::Circuit, interf::Interferometer, target_modes_in:
     push!(circuit.circuit_elements, interf)
     circuit.U == nothing ? circuit.U = Matrix{ComplexF64}(I, circuit.m, circuit.m) : nothing
 
-    if interf.m == circuit.m
-        circuit.U = interf.U * circuit.U
-    else
-        u = Matrix{ComplexF64}(I, circuit.m, circuit.m)
-        for i in 1:size(interf.U)[1]
-            for j in 1:size(interf.U)[2]
-
-                u[target_modes_in.modes[i], target_modes_out.modes[j]] = interf.U[i,j]
-
-            end
+    # the element acts after the ones already in the circuit: rows of U are inputs, so
+    # elements compose left to right
+    u = Matrix{ComplexF64}(I, circuit.m, circuit.m)
+    for i in 1:size(interf.U)[1]
+        for j in 1:size(interf.U)[2]
+            u[target_modes_in.modes[i], target_modes_out.modes[j]] = interf.U[i,j]
         end
-
-        # @show pretty_table(circuit.U)
-        # @show pretty_table(u)
-
-        circuit.U *= u
-
-        # @show pretty_table(circuit.U)
     end
+    circuit.U *= u
 
 end
 
