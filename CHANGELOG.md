@@ -45,6 +45,13 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   sampler fix of June 2025) into a list of modes: `sample!(ev, η)` threw a `BoundsError` and
   the keyword method returned wrong outcomes. It also merged photons that share an input
   mode. Both are fixed and tested against the exact distributions.
+- `UniformLossInterferometer`, `GeneralLossInterferometer` and
+  `UserDefinedLossyInterferometer` could not be used in an `Event`: they lacked the
+  `LossParameters` trait. They are now lossy interferometers like `LossyCircuit`.
+- `get_sample_loop` failed on a field that `LoopSamplingParameters` does not have.
+- `visualize_sampling` accepts a `ModeOccupation`, such as the result of `sample!`, and
+  takes a `filename` keyword (`nothing` draws in memory).
+- Loading the package no longer prints a banner.
 - `minimize_over_unitary_matrices` passed the line-search polynomial to
   `PolynomialRoots.roots` in reverse order, so the step sizes were wrong and the
   optimization rarely converged. When the line search found no root it returned a

@@ -242,6 +242,8 @@ struct UniformLossInterferometer <: Interferometer
 
 end
 
+LossParameters(::Type{UniformLossInterferometer}) = IsLossy()
+
 """
     GeneralLossInterferometer <: Interferometer
 
@@ -275,6 +277,8 @@ struct GeneralLossInterferometer <: Interferometer
 
 end
 
+LossParameters(::Type{GeneralLossInterferometer}) = IsLossy()
+
 
 struct UserDefinedLossyInterferometer <: Interferometer
     m_real::Int
@@ -291,6 +295,8 @@ struct UserDefinedLossyInterferometer <: Interferometer
     end
 
 end
+
+LossParameters(::Type{UserDefinedLossyInterferometer}) = IsLossy()
 
 
 """

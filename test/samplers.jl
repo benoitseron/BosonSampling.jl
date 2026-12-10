@@ -75,3 +75,15 @@ end
     Random.seed!(1234)
     @test scattershot_sampling(2, 4; N = 50) isa Plots.Plot
 end
+
+@testset "visualize_sampling" begin
+    i = Input{Bosonic}(first_modes(3, 6))
+    # a ModeOccupation, such as a sample, or a list of occupied modes; drawn in memory
+    @test showable(MIME"image/png"(), visualize_sampling(i, ModeOccupation([0, 2, 0, 0, 1, 0]); filename = nothing))
+    @test showable(MIME"image/png"(), visualize_sampling(i, [2, 2, 5]; filename = nothing))
+    mktempdir() do dir
+        file = joinpath(dir, "sampling.png")
+        visualize_sampling(i, [2, 2, 5]; filename = file)
+        @test isfile(file)
+    end
+end

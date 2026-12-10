@@ -1,11 +1,20 @@
 """
-    visualize_sampling(input::Input, output)
+    visualize_sampling(input::Input, output; filename = "basic_test.png")
 
-Draw a schematic representation of the setup.
+Draw a schematic representation of the setup: the input photons on the left, the output
+photons on the right. `output` is a [`ModeOccupation`](@ref), such as the result of
+[`sample!`](@ref), or a list of the occupied output modes (with repetitions), such as
+`[2, 2, 5]`.
+
+The drawing is saved to `filename` and returned; with `filename = nothing` it is only kept in
+memory.
 """
-function visualize_sampling(input::Input, output)
+visualize_sampling(input::Input, output::ModeOccupation; kwargs...) =
+    visualize_sampling(input, fill_arrangement(output); kwargs...)
 
-    Drawing(1500, 1500, "basic_test.png")
+function visualize_sampling(input::Input, output; filename = "basic_test.png")
+
+    filename === nothing ? Drawing(1500, 1500, :png) : Drawing(1500, 1500, filename)
     origin()
     background("white")
     setopacity(1)

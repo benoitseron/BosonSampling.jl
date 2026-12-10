@@ -226,7 +226,7 @@ Obtains a sample for `LoopSamplingParameters` by reconstructing the circuit each
 """
 function get_sample_loop(params::LoopSamplingParameters)
 
-    @unpack n, m, input_type, i, η, η_loss_bs, η_loss_lines, d, ϕ, p_dark, p_no_count = params
+    @unpack i, m, η, η_loss_bs, η_loss_lines, η_loss_source, ϕ, p_dark, p_no_count = params
 
     circuit = LossyLoop(m, η, η_loss_bs, η_loss_lines, η_loss_source, ϕ).circuit
 
