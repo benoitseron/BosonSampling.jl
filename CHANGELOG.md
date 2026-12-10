@@ -16,6 +16,14 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   minimum-diameter spanning tree, and the Theorem 1 error bound
   (`GramTomography.frobenius_mse_bound_thm1`). Load it with
   `using BosonSampling.GramTomography`.
+- `GramTomography` estimates the invariants from boson-sampling samples: the
+  correlator estimator (orders 2 and 3 from one experiment through any
+  interferometer) and the Fourier estimator (any order, one experiment per
+  invariant, with the Hong–Ou–Mandel experiment as its order-2 case). New exports:
+  `physical_tomography_from_experiment` and `physical_tomography_from_samples`
+  reconstruct the Gram matrix from samples, and `physical_tomography` simulates the
+  whole experiment, with either estimator for the pairs. Interferometers follow the
+  package convention: rows are inputs.
 - Graphs.jl is a new dependency.
 
 ### Changed

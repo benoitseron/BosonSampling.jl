@@ -27,6 +27,25 @@ collaborators and is distributed under the MIT licence of BosonSampling.jl.
 `frobenius_mse_bound_thm1` gives the Theorem 1 bound on the mean squared Frobenius
 error, for example to choose the number of samples before an experiment.
 
+# Estimating the invariants
+
+Two estimators from Sec. III of the manuscript are implemented, on samples drawn
+with BosonSampling.jl's partial-distinguishability sampler:
+
+- **Correlator ("one-shot")**: one experiment through any interferometer `U`
+  gives all invariants of order 2 and 3 by linear inversion of the photon-number
+  correlators (`one_shot_bargmann_order_2`, `one_shot_bargmann_order_3`).
+- **Fourier**: one experiment per invariant, of any order, through the inverse
+  Fourier interferometer (`fourier_bargmann_estimate`), after Novo, Robbio,
+  Galvão and Cerf, arXiv:2601.14204. Its order-2 case is the Hong–Ou–Mandel
+  experiment.
+
+`physical_tomography_from_experiment` reconstructs the Gram matrix from measured
+samples. `physical_tomography` simulates the whole experiment from a known Gram
+matrix, with either estimator for the pairs; the correlator route falls back on
+the Fourier estimator for tree paths longer than a triangle
+(`physical_tomography_hybrid`).
+
 # Conventions
 
 Signs and complex conjugates are the usual source of bugs here.
@@ -54,9 +73,12 @@ module GramTomography
 using LinearAlgebra
 using Random
 using Statistics
+using ArgCheck
 using Graphs: SimpleGraph, add_edge!, add_vertex!, src, dst, is_connected,
               kruskal_mst, dijkstra_shortest_paths, enumerate_paths,
               floyd_warshall_shortest_paths
+using ..BosonSampling: Input, UserDefinedGramMatrix, UserDefinedInterferometer,
+                       first_modes, full_distribution, sample_multiple
 
 include("gram_matrix.jl")
 include("estimators.jl")
@@ -64,8 +86,13 @@ include("spanning_tree.jl")
 include("projection.jl")
 include("reconstruction.jl")
 include("protocol.jl")
+include("sampling.jl")
+include("fourier_estimator.jl")
+include("one_shot_estimator.jl")
+include("physical_tomography.jl")
 
 export bargmann_invariant, plan_required_cycles, reconstruct_gram, project_gram,
-       reconstruct_states
+       reconstruct_states, physical_tomography, physical_tomography_from_experiment,
+       physical_tomography_from_samples
 
 end # module

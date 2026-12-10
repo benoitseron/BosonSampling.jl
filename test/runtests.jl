@@ -204,12 +204,12 @@ include("tools.jl")
 	include("one_way_function.jl")
 	include("permanents.jl")
 	include("samplers.jl")
-	include("gram_tomography.jl")
 	include("random_unitaries_and_inputs.jl")
 	include("gaussian_probabilities.jl")
 	include("gaussian_sampler.jl")
 	include("gaussian_threshold_sampler.jl")
 	include("bunching_and_loss.jl")
 	include("gram_tomography.jl")
+	include("gram_tomography_physical.jl")
 
 end
