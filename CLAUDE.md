@@ -32,7 +32,10 @@
   reached as `GramTomography.name`. Its conventions (no conjugate in Bargmann products,
   the tree-gauge phase sign, the manuscript's rows-are-outputs unitary) are in the module
   docstring; read them before touching that code. Equation numbers refer to the
-  Gram-matrix tomography manuscript (in preparation).
+  Gram-matrix tomography manuscript (in preparation). The physical estimators take `U`
+  with rows as inputs and write the manuscript's formulas with `P = transpose(U)`.
+  Experiments run through `_run_experiments`, which seeds each one from the caller's
+  RNG, so threaded and serial runs are identical.
 - **Reference values in tests** must be reproducible: seed random inputs, or check
   properties that hold for every draw.
 - **Releases:** bump `version` in Project.toml and date CHANGELOG.md, then comment
