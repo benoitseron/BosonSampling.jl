@@ -25,11 +25,22 @@ All notable changes to BosonSampling.jl are listed here. The format follows
   whole experiment, with either estimator for the pairs. Interferometers follow the
   package convention: rows are inputs.
 - Graphs.jl is a new dependency.
+- `minimize_over_unitary_matrices` (conjugate gradient over unitary matrices) is
+  now loaded by `using BosonSampling`; before, its file had to be included by hand.
 
 ### Changed
 
 - PrettyTables 3 replaces PrettyTables 1, which depended on the deprecated Formatting.jl.
   Tables print as before.
+
+### Fixed
+
+- `minimize_over_unitary_matrices` passed the line-search polynomial to
+  `PolynomialRoots.roots` in reverse order, so the step sizes were wrong and the
+  optimization rarely converged. When the line search found no root it returned a
+  zero step, which stalled the optimization for good; it now steps to the end of
+  its search window. The conjugate gradient also kept the first gradient of each
+  restart cycle instead of updating it every step.
 
 ## [1.2.0] - 2026-12-08
 
