@@ -24,48 +24,48 @@ part = Partition([Subset([1, 1, 0, 0, 0]), Subset([0, 0, 1, 1, 0])])</code></pre
 i = Input{Bosonic}(first_modes(n, m))
 interf = RandHaar(m)
 ev = Event(i, PartitionCount(part_occ), interf)
-compute_probability!(ev)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">0.24005018638204123</code></pre><h3 id="All-count-patterns"><a class="docs-heading-anchor" href="#All-count-patterns">All count patterns</a><a id="All-count-patterns-1"></a><a class="docs-heading-anchor-permalink" href="#All-count-patterns" title="Permalink"></a></h3><p><a href="../types/measurements.html#BosonSampling.PartitionCountsAll"><code>PartitionCountsAll</code></a> asks for every pattern at once:</p><pre><code class="language-julia hljs">ev = Event(i, PartitionCountsAll(part), interf)
+compute_probability!(ev)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">0.24005018638204126</code></pre><h3 id="All-count-patterns"><a class="docs-heading-anchor" href="#All-count-patterns">All count patterns</a><a id="All-count-patterns-1"></a><a class="docs-heading-anchor-permalink" href="#All-count-patterns" title="Permalink"></a></h3><p><a href="../types/measurements.html#BosonSampling.PartitionCountsAll"><code>PartitionCountsAll</code></a> asks for every pattern at once:</p><pre><code class="language-julia hljs">ev = Event(i, PartitionCountsAll(part), interf)
 compute_probability!(ev)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">output: 
 
 0 in subset = [1, 2]
 0 in subset = [3, 4]
 
-p = 0.0008208862036525607
+p = 0.0008208862036525974
 --------------------------------------
 output: 
 
 1 in subset = [1, 2]
 0 in subset = [3, 4]
 
-p = 0.06865647140734693
+p = 0.06865647140734685
 --------------------------------------
 output: 
 
 2 in subset = [1, 2]
 0 in subset = [3, 4]
 
-p = 0.24005018638204123
+p = 0.24005018638204126
 --------------------------------------
 output: 
 
 0 in subset = [1, 2]
 1 in subset = [3, 4]
 
-p = 0.1414784725511592
+p = 0.14147847255115906
 --------------------------------------
 output: 
 
 1 in subset = [1, 2]
 1 in subset = [3, 4]
 
-p = 0.2224583719298168
+p = 0.22245837192981685
 --------------------------------------
 output: 
 
 0 in subset = [1, 2]
 2 in subset = [3, 4]
 
-p = 0.3265356115259833
+p = 0.32653561152598337
 --------------------------------------
 </code></pre><p>The result is a <a href="../types/measurements.html#BosonSampling.MultipleCounts"><code>MultipleCounts</code></a>: the patterns in <code>counts</code> and their probabilities in <code>proba</code>. As mode 5 is outside the partition, the counts in the two bins add up to at most <code>n</code>, and the probabilities sum to 1:</p><pre><code class="language-julia hljs">mc = ev.proba_params.probability
 sum(mc.proba)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">1.0</code></pre><h3 id="Comparing-bosons-with-distinguishable-particles"><a class="docs-heading-anchor" href="#Comparing-bosons-with-distinguishable-particles">Comparing bosons with distinguishable particles</a><a id="Comparing-bosons-with-distinguishable-particles-1"></a><a class="docs-heading-anchor-permalink" href="#Comparing-bosons-with-distinguishable-particles" title="Permalink"></a></h3><p>Partition distributions separate indistinguishable photons from distinguishable ones already for large systems, where the full output distribution is out of reach. Here the probability of finding <code>k</code> of <code>n = 6</code> photons in the first half of <code>m = 12</code> modes:</p><pre><code class="language-julia hljs">n, m = 6, 12
@@ -76,4 +76,4 @@ for T in (Bosonic, Distinguishable)
     compute_probability!(ev_half)
     println(rpad(string(T), 16), round.(ev_half.proba_params.probability.proba, digits = 3))
 end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Bosonic         [0.041, 0.152, 0.243, 0.247, 0.187, 0.1, 0.031]
-Distinguishable [0.016, 0.11, 0.273, 0.326, 0.203, 0.063, 0.008]</code></pre><p>The <a href="certification.html">Certification</a> tutorial uses such distributions to test samples.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="loss.html">« Loss</a><a class="docs-footer-nextpage" href="bunching.html">Bunching »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 15:06">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+Distinguishable [0.016, 0.11, 0.273, 0.326, 0.203, 0.063, 0.008]</code></pre><p>The <a href="certification.html">Certification</a> tutorial uses such distributions to test samples.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="loss.html">« Loss</a><a class="docs-footer-nextpage" href="bunching.html">Bunching »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 10 December 2026 15:27">Thursday 10 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
