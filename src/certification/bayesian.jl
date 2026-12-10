@@ -50,7 +50,6 @@ function compute_confidence_array(events, p_q, p_a; max_χ = 1000, min_χ = 0.00
             break
         end
 
-        @show χ_array[end]
         push!(χ_array, update_confidence(event, p_q, p_a, χ_array[end]))
     end
 

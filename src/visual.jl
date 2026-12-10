@@ -60,7 +60,12 @@ function visualize_sampling(input::Input, output; filename = "basic_test.png")
 
     clipreset()
     finish()
-    preview()
+    drawing = preview()
+    if filename === nothing && isempty(drawing.bufferdata)
+        # Luxor 3 can leave the PNG data of an in-memory drawing in its buffer only
+        drawing.bufferdata = take!(drawing.buffer)
+    end
+    drawing
 end
 
 """

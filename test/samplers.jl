@@ -79,8 +79,11 @@ end
 @testset "visualize_sampling" begin
     i = Input{Bosonic}(first_modes(3, 6))
     # a ModeOccupation, such as a sample, or a list of occupied modes; drawn in memory
-    @test showable(MIME"image/png"(), visualize_sampling(i, ModeOccupation([0, 2, 0, 0, 1, 0]); filename = nothing))
-    @test showable(MIME"image/png"(), visualize_sampling(i, [2, 2, 5]; filename = nothing))
+    for output in (ModeOccupation([0, 2, 0, 0, 1, 0]), [2, 2, 5])
+        d = visualize_sampling(i, output; filename = nothing)
+        @test showable(MIME"image/png"(), d)
+        @test length(sprint(show, MIME"image/png"(), d)) > 1000
+    end
     mktempdir() do dir
         file = joinpath(dir, "sampling.png")
         visualize_sampling(i, [2, 2, 5]; filename = file)
