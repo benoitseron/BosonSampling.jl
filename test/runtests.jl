@@ -209,6 +209,7 @@ include("tools.jl")
 	include("gaussian_sampler.jl")
 	include("gaussian_threshold_sampler.jl")
 	include("bunching_and_loss.jl")
+	include("optimization.jl")
 	include("gram_tomography.jl")
 	include("gram_tomography_physical.jl")
 

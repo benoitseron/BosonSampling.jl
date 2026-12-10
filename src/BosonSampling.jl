@@ -46,6 +46,7 @@ using ColorSchemes
 end
 
 include("special_matrices.jl")
+include("optimization/optimize_over_unitary.jl")
 include("permanents/tensor_permanent.jl")
 include("permanents/hafnian.jl")
 include("matrix_tests.jl")

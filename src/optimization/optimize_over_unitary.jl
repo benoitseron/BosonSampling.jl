@@ -1,15 +1,15 @@
-# follows Conjugate gradient algorithm for optimization under unitary Traian Abrudan  ,1,2 , Jan Eriksson 2 , Visa Koivunen
-# matrix constraint Signal Processing 89 (2009) 1704–1714
+# Conjugate gradient optimization over unitary matrices, after T. Abrudan,
+# J. Eriksson and V. Koivunen, "Conjugate gradient algorithm for optimization
+# under unitary matrix constraint", Signal Processing 89, 1704–1714 (2009),
+# doi:10.1016/j.sigpro.2009.03.015.
 
-
-function step_size(w_k, h_k; q, euclidian_gradient, p = 5)
-
-    """
-
-        step_size(w_k, h_k; q, euclidian_gradient, p = 5)
-
-    implements the geodesic search algorithm of table 1 in Conjugate gradient algorithm for optimization under unitary Traian Abrudan  ,1,2 , Jan Eriksson 2 , Visa Koivunen matrix constraint Signal Processing 89 (2009) 1704–1714"""
-
+# _geodesic_step_size(w_k, h_k; q, euclidian_gradient, p = 5)
+#
+# Geodesic line search of Table 1 in Abrudan, Eriksson and Koivunen (2009): fit a
+# polynomial of order p to the derivative of the cost along the geodesic
+# exp(-μ h_k) w_k and return its smallest positive root, or the end of the window
+# T_μ = 2π/(q ω_max) if there is none.
+function _geodesic_step_size(w_k, h_k; q, euclidian_gradient, p = 5)
     n = size(w_k)[1]
 
     omega_max = maximum(abs.(eigvals(h_k)))
@@ -46,7 +46,7 @@ function step_size(w_k, h_k; q, euclidian_gradient, p = 5)
 
     positive_roots = []
 
-    for root in roots(reverse(a))
+    for root in roots(a)              # coefficients in ascending order
         if imag(root) ≈ 0. atol = 1e-7
             if real(root) > 0.
                 push!(positive_roots, real(root))
@@ -54,9 +54,10 @@ function step_size(w_k, h_k; q, euclidian_gradient, p = 5)
         end
     end
 
-    #step_size
     if positive_roots == []
-        return 0.
+        # The fitted derivative has no positive root: the cost still decreases at
+        # the end of the window, so step to its end. (A zero step would stall.)
+        return t_mu
     else
         return minimum(positive_roots)
     end
@@ -64,12 +65,23 @@ function step_size(w_k, h_k; q, euclidian_gradient, p = 5)
 end
 
 """
+    minimize_over_unitary_matrices(; euclidian_gradient, q, n, p=5, tol=1e-6, max_iter=100)
+        -> (W, optimization_success)
 
-    minimize_over_unitary_matrices(;euclidian_gradient, q, n, p=5, tol = 1e-6, max_iter = 100)
+Minimize a real cost `J(W)` over `n × n` unitary matrices `W` with the conjugate
+gradient algorithm of Table 3 in Abrudan, Eriksson and Koivunen,
+[Signal Processing 89, 1704 (2009)](https://doi.org/10.1016/j.sigpro.2009.03.015),
+starting from the identity.
 
-returns the (optimized matrix, optimization_success)
+- `euclidian_gradient(W)`: the Euclidean gradient `∂J/∂W*` of the cost at `W`.
+- `q`: the order of the cost in the coefficients of `W` (2 for a quadratic cost
+  such as `tr(W' Σ W N)`), used by the geodesic line search.
+- `p`: the order of the polynomial fitted in the line search.
+- `tol`: stop when `⟨G, G⟩ < tol` for the Riemannian gradient `G`.
 
-implements the minimization algorithm of table 3 in  Conjugate gradient algorithm for optimization under unitary Traian Abrudan  ,1,2 , Jan Eriksson 2 , Visa Koivunen matrix constraint Signal Processing 89 (2009) 1704–1714"""
+Returns the last iterate and whether the tolerance was reached within `max_iter`
+iterations.
+"""
 function minimize_over_unitary_matrices(;euclidian_gradient, q, n, p=5, tol = 1e-6, max_iter = 100)
 
 
@@ -87,21 +99,20 @@ function minimize_over_unitary_matrices(;euclidian_gradient, q, n, p=5, tol = 1e
 
     while k < max_iter
 
-        #println("iter $(k+1)/$max_iter")
         if k % n^2 == 0
+            # Riemannian gradient, and a reset of the search direction every n² steps
             gamma_k = euclidian_gradient(w_k)
             g_k = gamma_k * w_k' - w_k * gamma_k'
             h_k = g_k
         end
 
         if inner_product(g_k,g_k) < tol
-            #println("optimisation achieved")
             optimization_success = true
             break
 
         end
 
-        w_k_plus_1 = exp(-step_size(w_k, h_k; q = q, euclidian_gradient = euclidian_gradient, p = p) * h_k)*w_k
+        w_k_plus_1 = exp(-_geodesic_step_size(w_k, h_k; q = q, euclidian_gradient = euclidian_gradient, p = p) * h_k)*w_k
 
         gamma_k_plus_1 = euclidian_gradient(w_k_plus_1)
 
@@ -115,63 +126,13 @@ function minimize_over_unitary_matrices(;euclidian_gradient, q, n, p=5, tol = 1e
         end
 
         k+=1
-        gamma_k = gamma_k_plus_1
         w_k = w_k_plus_1
+        g_k = g_k_plus_1
         h_k = h_k_plus_1
 
     end
 
-    if optimization_success == false
-        #println("optimisation failed")
-    end
 
     return (w_k, optimization_success)
-
-end
-
-function run_brockett_optimization_test(;maxiter = 100)
-
-    achieved_an_optimization = false
-    iter = 0
-    this_test = nothing
-
-    while achieved_an_optimization == false && iter < maxiter
-
-        iter += 1
-        n = 3
-        N = diagm(1:n)
-        sigma = hermitian_test_matrix(n)
-        q_brockett = 2
-
-        function objective_function(w, sigma, N)
-            tr(w' * sigma * w * N)
-        end
-
-        function euclidian_gradient_brockett(w,sigma,N)
-            sigma*w*N
-        end
-
-        function euclidian_gradient(w)
-            euclidian_gradient_brockett(w,sigma,N)
-        end
-
-        result= minimize_over_unitary_matrices(;euclidian_gradient = euclidian_gradient, q = q_brockett,n=n, tol = 1e-7, max_iter = 100000)
-
-        achieved_an_optimization = result[2]
-
-        if achieved_an_optimization
-            optimized_matrix = result[1]
-            this_test = @test real.(optimized_matrix' * sigma * optimized_matrix) ≈ diagm(sort(eigvals(sigma), rev = true)) atol = 1e-2
-
-            break
-        end
-
-    end
-
-    if achieved_an_optimization == false
-        println("no optimization succeeded during the test, maybe be statistical but looks like an anomaly")
-    end
-
-    this_test
 
 end

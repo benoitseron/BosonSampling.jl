@@ -19,8 +19,7 @@ certification and optimization.
   methods)
 * User-defined optical circuits built from optical elements, including lossy elements and
   time-bin loops
-* Optimization over unitary matrices (in `src/optimization`, loaded separately; see the
-  Optimization tutorial)
+* Optimization over unitary matrices (conjugate gradient; see the Optimization tutorial)
 * Photon counting statistics in subsets and partitions of the output modes
 * Tools to study permanent and generalized matrix function conjectures
 
