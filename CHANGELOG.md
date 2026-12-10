@@ -6,6 +6,18 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `BosonSampling.GramTomography`, a submodule for Gram-matrix tomography by Benoît Seron
+  and collaborators: reconstruct the Gram matrix of the photons' internal states, and the
+  states up to a unitary, from estimates of Bargmann invariants. This first part is the
+  protocol on given invariant estimates: `plan_required_cycles`, `reconstruct_gram`,
+  `bargmann_invariant`, `project_gram` and `reconstruct_states`, the exact
+  minimum-diameter spanning tree, and the Theorem 1 error bound
+  (`GramTomography.frobenius_mse_bound_thm1`). Load it with
+  `using BosonSampling.GramTomography`.
+- Graphs.jl is a new dependency.
+
 ### Changed
 
 - PrettyTables 3 replaces PrettyTables 1, which depended on the deprecated Formatting.jl.
