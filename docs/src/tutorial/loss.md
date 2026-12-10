@@ -1,45 +1,114 @@
 # Loss
 
-Loss can be incorporated through [`BeamSplitter`](@ref)'s sending photons with some probability to extra environment modes. If a physical [`Interferometer`](@ref) has `m` modes, we create extra `m` modes representing lost photons. In reality, these would not be accessible, but we may still keep this information if necessary. This allows to post-select events upon a certain loss pattern, such as finding `l` (lost) photons in the environment modes.
+Loss is modelled with beam splitters that send photons to extra environment modes. If a
+physical [`Interferometer`](@ref) has `m` modes, `m` extra modes hold the lost photons: the
+loss channel of mode `i` is mode `m + i`. In an experiment these modes are not accessible,
+but the simulation keeps them, so that events can be post-selected on a loss pattern, such
+as finding `l` photons in the environment modes.
 
-## Conversions
-
-In general, the function [`to_lossy`](@ref) converts physical `m`-mode objects into their `2m`-modes counterpart fitting the above model. For instance
-
-    julia> n = 3; m = 4;
-
-    julia> first_modes(n,m)
-    state = [1, 1, 1, 0]
-
-    julia> to_lossy(first_modes(n,m))
-    state = [1, 1, 1, 0, 0, 0, 0, 0]
-
-    julia> Subset(first_modes(n,m))   # creating a Subset
-    subset = [1, 2, 3]
-
-    julia> to_lossy(Subset(first_modes(n,m)))   # expanding it doesn't change the Subset
-    subset = [1, 2, 3]
-
-    julia> to_lossy(Subset(first_modes(n,m))).m   # but it is now of the correct size
-    8
+For lossy partially distinguishable photons, the faster approximate sampler
+`sample!(ev, η)` is described in the [Samplers](boson_samplers.md) tutorial.
 
 ## Conventions
 
-Each circuit element, such as [`BeamSplitter`](@ref) and [`PhaseShift`](@ref) can bear a certain amount of loss. We write it `η_loss`. It is the transmission amplitude of the beam splitter representing the loss process. Therefore the probability that a photon is not lost is `η_loss^2`.
+The loss of each element is given by `η`, the transmission **amplitude** of the beam
+splitter that models it: a photon survives with probability ``η^2``. (The `η` of
+`sample!(ev, η)` and the `loss` keyword of [`noisy_sampler`](@ref) are, instead, survival
+probabilities.)
 
 ## Lossy interferometers
 
-The inclusion of loss creates bigger [`Interferometer`](@ref)'s, but half of their modes are not physical. Lossy interferometers, such as [`UniformLossInterferometer`](@ref), therefore carry both their physical `m`-mode matrix and the virtual `2m`-mode one.
+The simplest model is [`UniformLossInterferometer`](@ref): every photon has the same chance
+of being lost, in front of a physical interferometer.
 
-The fields are named in such a way that all computations can be done without changes, as if we now used a `2m*2m` lossless interferometer. The physical quantities are labelled accordingly such as `m_real` and `U_physical`.
+```@example loss
+using BosonSampling, Random
+Random.seed!(7)
 
-## Models implemented
+m = 4
+η = sqrt(0.8)          # each photon survives with probability 0.8
+U = RandHaar(m)
+interf = UniformLossInterferometer(η, U)
+size(interf.U)
+```
 
-Let us now discuss the various lossy elements available.
-* [`UniformLossInterferometer`](@ref) : This simplest model is one where photons have an identical chance of being lost.
-* [`GeneralLossInterferometer`](@ref): two unitaries `V` and `W` with a layer of mode-dependent loss between them.
-* Lossy circuit elements : When constructing a [`LossyCircuit`](@ref) from elements, each element has its own loss characteristics. We also introduce lines, representing for instance optical fibers that have no interaction but can still be lossy.
+A lossy interferometer carries its `2m × 2m` virtual matrix in the field `U`, used for all
+computations, and the physical `m × m` one in `U_physical`; `m_real` is the number of
+physical modes. It is used like a lossless one: an [`Event`](@ref) extends `m`-mode inputs to
+`2m` modes by itself.
 
-## Circuits
+```@example loss
+n = 2
+input = Input{Bosonic}(first_modes(n, m))
+ev = Event(input, FockSample(), interf)
+sample!(ev)
+```
 
-When using `circuit_elements` to construct a lossy interferometer, the loss channel associated with mode `i` is always mode `m+i`. The `2m`-mode matrix of the circuit can therefore be used directly, as for a lossless interferometer, and the photons found in modes `m+1` to `2m` are those that were lost.
+The first `m` entries are the detected photons and the last `m` the lost ones. Sampling many
+events gives the distribution of the number of lost photons, binomial with survival
+probability `0.8`:
+
+```@example loss
+lost = [sum(sample!(Event(input, FockSample(), interf)).state[m+1:end]) for _ in 1:2000]
+[count(==(l), lost) / length(lost) for l in 0:n]
+```
+
+```@example loss
+[binomial(n, l) * 0.2^l * 0.8^(n - l) for l in 0:n]
+```
+
+The probability of a given pattern, here both photons detected in modes 1 and 2, is computed
+with a [`FockDetection`](@ref) on `2m` modes:
+
+```@example loss
+detected = ModeOccupation([1, 1, 0, 0, 0, 0, 0, 0])
+compute_probability!(Event(input, FockDetection(detected), interf))
+```
+
+which is the lossless probability times ``0.8^2``:
+
+```@example loss
+0.8^2 * compute_probability!(Event(input, FockDetection(ModeOccupation([1, 1, 0, 0])), U))
+```
+
+[`GeneralLossInterferometer`](@ref) puts a layer of mode-dependent loss between two
+interferometers `V` and `W`:
+
+```@example loss
+V, W = RandHaar(m).U, RandHaar(m).U
+g = GeneralLossInterferometer([1.0, 0.9, 0.8, 0.5], V, W)
+compute_probability!(Event(input, FockDetection(detected), g))
+```
+
+[`to_lossy`](@ref) converts `m`-mode objects to their `2m`-mode counterparts by hand:
+
+```@example loss
+to_lossy(first_modes(3, m))
+```
+
+## Lossy circuits
+
+When a circuit is built from elements, each element can carry its own loss. A
+[`LossyCircuit`](@ref) is filled with `add_element_lossy!`; here a balanced
+[`LossyBeamSplitter`](@ref) whose two input arms transmit with amplitude `0.9`:
+
+```@example loss
+circuit = LossyCircuit(2)
+add_element_lossy!(circuit, LossyBeamSplitter(1 / sqrt(2), 0.9), ModeList([1, 2], 2))
+nothing # hide
+```
+
+The Hong-Ou-Mandel effect survives the loss: two photons never leave in different modes,
+
+```@example loss
+hom_input = Input{Bosonic}(first_modes(2, 2))
+compute_probability!(Event(hom_input, FockDetection(ModeOccupation([1, 1, 0, 0])), circuit))
+```
+
+while both are detected in mode 2 with probability ``\frac{1}{2} \cdot 0.9^4``:
+
+```@example loss
+compute_probability!(Event(hom_input, FockDetection(ModeOccupation([0, 2, 0, 0])), circuit))
+```
+
+The time-bin loops of the [Loops](loops.md) tutorial are lossy circuits built this way.

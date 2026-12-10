@@ -1,5 +1,7 @@
 using Documenter, BosonSampling
 
+ENV["GKSwstype"] = "100" # GR draws plots without a display
+
 DocMeta.setdocmeta!(BosonSampling, :DocTestSetup, :(using BosonSampling); recursive=true)
 
 makedocs(
@@ -26,6 +28,7 @@ makedocs(
                 "Optimization" => "tutorial/optimization.md",
                 "Counting statistics" => "tutorial/compute_distr.md",
                 "Circuits" => "tutorial/circuits.md",
+                "Loops" => "tutorial/loops.md",
                 "Permanent conjectures" => "tutorial/permanent_conjectures.md",
                 "Python API" => "tutorial/python_API.md"],
         "Benchmarks" => "benchmarks/bench.md",

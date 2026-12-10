@@ -1,114 +1,137 @@
 # Partitions of the output modes
 
-One of the novel tools presented in this package relates the to calculation of photon counts in partition of the output modes, made by grouping output modes into bins.
-
-The simplest example would be a subset ```K```, as represented below. More intricate partitions can be considered, with bins ```K_1,K_2...```.
+The package computes the photon counts in groups of output modes, called bins, efficiently.
+The simplest case is a single subset `K` of the output modes, as below. More generally the
+output modes are split into several bins `K_1, K_2, …`, a partition.
 
 ![interf](interferometer.png)
 
-The subset ```K``` can gather from 0 to `n` photons. The authors developed new theoretical tools allowing for the efficient computation of this probability distribution, and more refined ones.
+The subset `K` can hold from 0 to `n` photons. The methods of the package compute this
+distribution, and the joint distribution over the bins of a partition, without summing over
+all the output patterns.
+
+```@example partitions
+using BosonSampling, Random
+Random.seed!(3)
+nothing # hide
+```
 
 ## Subsets
 
-Let us now guide you through how to use this package to compute these quantities.
+A [`Subset`](@ref) is given by its indicator vector:
 
-Subsets are defined as follow
+```@example partitions
+s1 = Subset([1, 1, 0, 0, 0])
+```
 
-    julia> s1 = Subset([1,1,0,0,0]);
+Subsets in a partition must not overlap (there is no theoretical obstacle, but it is
+inefficient and complicates photon conservation). `check_subset_overlap` throws an
+error if they do:
 
-By construction, we do not allow for Subsets to overlap (although there is no theoretical limitation, it is inefficient and messy in practice if considering photon conservation). This can be checked as follow
-
-    julia> s1 = Subset([1,1,0,0,0]);
-    julia> s2 = Subset([0,0,1,1,0]);
-    julia> s3 = Subset([1,0,1,0,0]);
-
-    julia> check_subset_overlap([s1,s2,s3]) # will fail
-    ERROR: ArgumentError: subsets overlap
+```@example partitions
+s2 = Subset([0, 0, 1, 1, 0])
+s3 = Subset([1, 0, 1, 0, 0])
+try
+    check_subset_overlap([s1, s2, s3])
+catch err
+    err
+end
+```
 
 ## Partitions
 
-### Basic definitions
+### The Hong-Ou-Mandel effect
 
-Consider now the case of partition of the output modes. A partition is composed of multiple subsets. Consider for instance the Hong-Ou-Mandel effect, where we will take the first mode as the first subset, and likewise for the second. (Note that in general subsets will span more than one mode.)
+A [`Partition`](@ref) is made of subsets. For the Hong-Ou-Mandel effect, two photons on a
+balanced beam splitter, take each output mode as a bin (in general a bin spans several
+modes):
 
-    julia> n = 2;
-    julia> m = 2;
+```@example partitions
+n = 2
+m = 2
+input_state = Input{Bosonic}(first_modes(n, m))
+physical_interferometer = Fourier(m)
+part = Partition([Subset([1, 0]), Subset([0, 1])])
+```
 
-    julia> input_state = Input{Bosonic}(first_modes(n,m));
+A partition may cover all the modes or not; [`occupies_all_modes`](@ref) tells which:
 
-    julia> set1 = [1,0];
-    julia> set2 = [0,1];
-    julia> physical_interferometer = Fourier(m);
-    julia> part = Partition([Subset(set1), Subset(set2)]);
+```@example partitions
+occupies_all_modes(part)
+```
 
-A partition can either span all modes or not (such as the above subset). This can be checked with
+[`compute_probabilities_partition`](@ref) gives the probability of every photon count in the
+bins:
 
-    julia> occupies_all_modes(part)
-    true
+```@example partitions
+(physical_indexes, pdf) = compute_probabilities_partition(physical_interferometer, part, input_state)
+```
 
-### Direct output
+and `print_pdfs` prints them:
 
-One can directly compute the various probabilities of photon counts through
+```@example partitions
+print_pdfs(physical_indexes, pdf, n; partition_spans_all_modes = true, physical_events_only = true)
+```
 
-    julia> (physical_indexes, pdf) = compute_probabilities_partition(physical_interferometer, part, input_state)
-    ┌ Warning: inefficient if no loss: partition occupies all modes thus extra calculations made that are unnecessary
-    └ @ BosonSampling ~/.julia/dev/BosonSampling/src/partitions/partitions.jl:162
-    (Any[[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1], [0, 2], [1, 2], [2, 2]], Real[3.083952846180989e-16, 9.63457668695859e-17, 0.49999999999999956, 1.2211830234207134e-16, 4.492871097348413e-17, 8.895480094414932e-17, 0.49999999999999956, 5.516742562771715e-17, 1.6000931161624119e-16])
+The two photons always leave together: one photon in each bin has probability 0.
 
-    julia> print_pdfs(physical_indexes, pdf,n; partition_spans_all_modes = true, physical_events_only = true)
-    ---------------
-    Partition results :
-    index = [2, 0], p = 0.49999999999999956
-    index = [1, 1], p = 4.492871097348413e-17
-    index = [0, 2], p = 0.49999999999999956
-    ---------------
+### One count pattern, through an event
 
-### Single partition output with Event
+The same computations are done through an [`Event`](@ref). Here the bins span several modes,
+and the partition leaves mode 5 out:
 
-And alternative, cleaner way is to use the formalism of an [`Event`](@ref). For this we present an example with another setup, where subsets span multiple modes and the partition is incomplete
+```@example partitions
+n = 2
+m = 5
+part = Partition([Subset([1, 1, 0, 0, 0]), Subset([0, 0, 1, 1, 0])])
+nothing # hide
+```
 
-    julia> n = 2;
-    julia> m = 5;
+A [`PartitionOccupancy`](@ref) is one pattern of counts in the bins, here both photons in the
+first bin and none in the second; [`PartitionCount`](@ref) is the measurement of that
+pattern:
 
-    julia> s1 = Subset([1,1,0,0,0]);
-    julia> s2 = Subset([0,0,1,1,0]);
+```@example partitions
+part_occ = PartitionOccupancy(ModeOccupation([2, 0]), n, part)
+i = Input{Bosonic}(first_modes(n, m))
+interf = RandHaar(m)
+ev = Event(i, PartitionCount(part_occ), interf)
+compute_probability!(ev)
+```
 
-    julia> part = Partition([s1,s2]);
+### All count patterns
 
-We can choose to observe the probability of a single, specific output pattern. In this case, let's choose the case where we find two photons in the first bin, and no photons in the second. We define a [`PartitionOccupancy`](@ref) to represent this data
+[`PartitionCountsAll`](@ref) asks for every pattern at once:
 
-    julia> part_occ = PartitionOccupancy(ModeOccupation([2,0]),n,part);
+```@example partitions
+ev = Event(i, PartitionCountsAll(part), interf)
+compute_probability!(ev)
+```
 
-And now let's compute this probability
+The result is a [`MultipleCounts`](@ref): the patterns in `counts` and their probabilities in
+`proba`. As mode 5 is outside the partition, the counts in the two bins add up to at most `n`,
+and the probabilities sum to 1:
 
-    julia> i = Input{Bosonic}(first_modes(n,m));
-    julia> o = PartitionCount(part_occ);
-    julia> interf = RandHaar(m);
-    julia> ev = Event(i,o,interf);
+```@example partitions
+mc = ev.proba_params.probability
+sum(mc.proba)
+```
 
-    julia> compute_probability!(ev)
+### Comparing bosons with distinguishable particles
 
-    0.07101423327641303
+Partition distributions separate indistinguishable photons from distinguishable ones
+already for large systems, where the full output distribution is out of reach. Here the
+probability of finding `k` of `n = 6` photons in the first half of `m = 12` modes:
 
-### All possible partition patterns
+```@example partitions
+n, m = 6, 12
+interf = RandHaar(m)
+half = Partition([Subset(first_modes(m ÷ 2, m))])
+for T in (Bosonic, Distinguishable)
+    ev_half = Event(Input{T}(first_modes(n, m)), PartitionCountsAll(half), interf)
+    compute_probability!(ev_half)
+    println(rpad(string(T), 16), round.(ev_half.proba_params.probability.proba, digits = 3))
+end
+```
 
-More generally, one will be interested in the probabilities of all possible outputs. This is done as follows
-
-    julia> o = PartitionCountsAll(part);
-    julia> ev = Event(i,o,interf);
-
-    julia> compute_probability!(ev)
-
-    MultipleCounts(PartitionOccupancy[0 in subset = [1, 2]
-    0 in subset = [3, 4]
-    , 1 in subset = [1, 2]
-    0 in subset = [3, 4]
-    , 2 in subset = [1, 2]
-    0 in subset = [3, 4]
-    , 0 in subset = [1, 2]
-    1 in subset = [3, 4]
-    , 1 in subset = [1, 2]
-    1 in subset = [3, 4]
-    , 0 in subset = [1, 2]
-    2 in subset = [3, 4]
-    ], Real[0.0181983769680322, 0.027504255046333935, 0.07101423327641304, 0.3447008741997155, 0.23953787529662038, 0.29904438521288507])
+The [Certification](certification.md) tutorial uses such distributions to test samples.

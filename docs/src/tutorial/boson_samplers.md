@@ -1,135 +1,199 @@
 # Samplers
 
-This tutorial gives some examples of the usage for the samplers, a classical simulation/approximation of genuine boson samplers. That is, from an
-[`Input`](@ref) configuration and an [`Interferometer`](@ref) we provide tools to sample for the classically hard to simulate boson sampling distribution.
+The samplers draw outputs of a boson sampling experiment: from an [`Input`](@ref) and an
+[`Interferometer`](@ref), they return the number of photons found in each output mode. The
+type of the input chooses the algorithm.
 
-## Bosonic sampler
+All the examples use `n = 4` photons in the first modes of `m = 16` modes and a
+Haar-random interferometer:
 
-This model is an exact sampler based on the famous algorithm of [Clifford-Clifford](https://arxiv.org/abs/1706.01260). (Note that we did not yet implement the [faster version](https://arxiv.org/abs/2005.04214) for non vanishing boson density.)
+```@example samplers
+using BosonSampling, Random
+Random.seed!(1234)
 
-We present here the general syntax through an example. We simulate `n=4` indistinguishable photons among
-`m=16` modes. To do so, we first need to define our [`Bosonic`](@ref) input with
-randomly placed photons
+n, m = 4, 16
+interf = RandHaar(m)
+nothing # hide
+```
 
-    julia> n = 4;
+## Sampling an event
 
-    julia> m = n^2;
+A sample is the outcome of an [`Event`](@ref) whose output measurement is a
+[`FockSample`](@ref), an output not yet known. [`sample!`](@ref) fills it in:
 
-    julia> my_input = Input{Bosonic}(ModeOccupation(random_occupancy(n,m)))
-     Type:Input{Bosonic}
-     r:state = [0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1]
-     n:4
-     m:16
-     G:GramMatrix{Bosonic}(4, ComplexF64[1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im; 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im; 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im; 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im 1.0 + 0.0im], nothing, nothing, OrthonormalBasis(nothing))
-     distinguishability_param:nothing
+```@example samplers
+input = Input{Bosonic}(first_modes(n, m))
+ev = Event(input, FockSample(), interf)
+sample!(ev)
+```
 
-and we use a random interferometer
+The result is a [`ModeOccupation`](@ref): the number of photons in each output mode. The same
+event can be sampled again:
 
-    julia> my_interf = RandHaar(m)
-    Interferometer :
+```@example samplers
+samples = [sample!(Event(input, FockSample(), interf)) for _ in 1:5]
+```
 
-     Type : RandHaar
-     m : 16
+[`visualize_sampling`](@ref) draws the input photons on the left and the output ones on the
+right (a number marks a mode with several photons):
 
-and then call [`cliffords_sampler`](@ref) to run the simulation
+```@example samplers
+visualize_sampling(input, samples[1]; filename = nothing)
+```
 
-    julia> res = cliffords_sampler(input=my_input, interf=my_interf)
-    4-element Vector{Int64}:
-     2
-     8
-     15
-     16
+## Indistinguishable photons
 
-The output vector of length `n` tells us which of the output modes contain a photon. One can have a schematic look at the input/output configurations:
+For an `Input{Bosonic}`, `sample!` calls [`cliffords_sampler`](@ref), the exact algorithm of
+[Clifford & Clifford](https://arxiv.org/abs/1706.01260). Its cost grows as ``n 2^n`` from
+the permanents it computes. It can also be called directly, and returns the occupation
+vector:
 
-    julia> visualize_sampling(my_input, res)
+```@example samplers
+cliffords_sampler(input = input, interf = interf)
+```
 
-![samp](boson_samp.png)    
+The faster version of the algorithm for a high density of photons,
+[Clifford & Clifford (2020)](https://arxiv.org/abs/2005.04214), is not implemented.
 
+## Distinguishable photons
 
-## Noisy sampler
+Fully distinguishable photons each go through the interferometer independently, so their
+output is sampled exactly and quickly ([`classical_sampler`](@ref)):
 
-We present here the current best known approximate sampler, based on truncating probabilities in `k` perfectly interfering bosons and `n-k` perfectly distinguishable ones, an algorithm from [https://arxiv.org/pdf/1907.00022.pdf](https://arxiv.org/pdf/1907.00022.pdf). This decomposition is successful when some partial distinguishability is present. By simplicity, we restrict to the colloquial model of a one parameter `x` describing the overlap between two different photons (assumed to be equal for all pairs), which is implemented with [`OneParameterInterpolation`](@ref). Similarly, loss is also accounted for: despite its name, the `loss` keyword is the probability that a photon is **not** lost.
+```@example samplers
+input_d = Input{Distinguishable}(first_modes(n, m))
+sample!(Event(input_d, FockSample(), interf))
+```
 
-Let us now explain the usage of this algorithm. As before, one creates an input of particles that are not completely indistinguishable from [`OneParameterInterpolation`](@ref)
+## Partially distinguishable photons
 
-    julia> my_distinguishability_param = 0.7;
+Inputs of partially distinguishable photons, such as
+[`OneParameterInterpolation`](@ref) (pairwise overlap `x` between all photons) or a
+[`UserDefinedGramMatrix`](@ref), are sampled exactly by embedding the internal states into
+extra modes: `n` photons in `m` modes become indistinguishable photons in `n m` modes. This
+is the Householder sampler ([`householder_sampler`](@ref)).
 
-    julia> my_mode_occupation = ModeOccupation(random_occupancy(n,m));
+```@example samplers
+input_x = Input{OneParameterInterpolation}(first_modes(n, m), 0.9)
+sample!(Event(input_x, FockSample(), interf))
+```
 
-    julia> my_input = Input{OneParameterInterpolation}(my_mode_occupation, my_distinguishability_param);
+The embedding is the expensive part, so [`sample_multiple`](@ref) prepares it once and draws
+a batch of samples. It returns occupation vectors:
 
-and still using `my_interf`, with each photon surviving with probability `0.7`, one
-simulates our noisy boson sampling experiment with
+```@example samplers
+batch = sample_multiple(input_x, interf, 3)
+```
 
-    julia> res = noisy_sampler(input=my_input, loss=0.7, interf=my_interf)
-    3-element Vector{Int64}:
-     5
-     7
-     11
+## Lossy sampling
 
-where we have lost one particle as `length(res)=3`, meaning that only three output modes
-are populated by one photon.
+`sample!(ev, η)` samples partially distinguishable photons with loss, using the
+approximate algorithm of [Renema et al.](https://arxiv.org/abs/1907.00022): each photon is
+kept with probability `η`, and each kept photon is indistinguishable from the others with
+probability `x`. The bosonic part then goes through the Clifford sampler and the rest through
+the classical one. Only `OneParameterInterpolation` inputs are supported.
 
-## Classical sampler
+```@example samplers
+η = 0.6
+lossy_samples = [sample!(Event(input_x, FockSample(), interf), η) for _ in 1:1000]
+mean_photons = sum(s -> sum(s.state), lossy_samples) / length(lossy_samples)
+```
 
-Finally, we repeat the steps to simulate fully distinguishable particles by using
-[`classical_sampler`](@ref)
+On average `n η = 2.4` photons are detected. The keyword form
+[`noisy_sampler`](@ref)`(input = ..., loss = η, interf = ...)` returns the sorted list of
+occupied modes instead. A lossy interferometer, with its lost photons kept in extra modes,
+can also be sampled exactly: see the [Loss](loss.md) tutorial.
 
-    julia> my_mode_occupation = ModeOccupation(random_occupancy(n,m));
+## Imperfect detectors
 
-    julia> my_input = Input{Distinguishable}(my_mode_occupation);
+Detector imperfections are output measurements of their own, sampled with the same
+`sample!`. With [`DarkCountFockSample`](@ref), each mode also registers a dark count with
+probability `p`:
 
-    julia> my_interf = RandHaar(m);
+```@example samplers
+sample!(Event(input, DarkCountFockSample(0.05), interf))
+```
 
-    julia> res = classical_sampler(input=my_input, interf=my_interf)
-     16-element Vector{Int64}:
-     0
-     0
-     0
-     1
-     ⋮
-     0
-     1
-     0
+[`RealisticDetectorsFockSample`](@ref) adds a probability that a mode registers nothing,
+photon or not:
+
+```@example samplers
+sample!(Event(input, RealisticDetectorsFockSample(0.05, 0.1), interf))
+```
+
+The [Implementing new models](user_defined_models.md) tutorial shows how such a detector is
+written.
+
+## Checking a sampler
+
+For a small system, a histogram of samples can be compared with the exact distribution.
+[`full_distribution`](@ref) computes the probability of every output pattern:
+
+```@example samplers
+n_small, m_small = 2, 3
+input_small = Input{Bosonic}(first_modes(n_small, m_small))
+interf_small = RandHaar(m_small)
+
+dist = full_distribution(input_small, interf_small)
+```
+
+```@example samplers
+patterns = [o.state for o in dist.counts]
+N = 10_000
+frequencies = zeros(length(patterns))
+for _ in 1:N
+    s = sample!(Event(input_small, FockSample(), interf_small))
+    frequencies[findfirst(==(s.state), patterns)] += 1 / N
+end
+tvd(frequencies, dist.proba)
+```
+
+[`tvd`](@ref) is the total variation distance, without the factor ``1/2``. A value of a
+few percent is the statistical error for `N = 10 000` samples.
 
 ## Gaussian boson sampler
 
-Gaussian inputs, such as squeezed vacuum, are sampled with [`gaussian_sampler`](@ref), which implements the Metropolis independence sampler of [Bulmer et al.](https://doi.org/10.1126/sciadv.abl9236) An experiment is a [`GaussianEvent`](@ref): an input state, a measurement and, optionally, an interferometer, which may be lossy.
+Gaussian inputs, such as squeezed vacuum, are sampled with [`gaussian_sampler`](@ref), which
+implements the Metropolis independence sampler of
+[Bulmer et al.](https://doi.org/10.1126/sciadv.abl9236) An experiment is a
+[`GaussianEvent`](@ref): an input state, a measurement and, optionally, an interferometer,
+which may be lossy.
 
-    julia> m = 4;
+```@example gbs
+using BosonSampling, Random
+Random.seed!(1)
 
-    julia> input = GaussianInput{SingleModeSqueezedVacuum}(first_modes(4, m), fill(0.6, m));
+m = 4
+input = GaussianInput{SingleModeSqueezedVacuum}(first_modes(4, m), fill(0.6, m))
+interf = RandHaar(m)
+ev = GaussianEvent(input, FockSample(), interf)
+samples = gaussian_sampler(ev; nsamples = 5, burn_in = 100, thinning = 10, mean_val = 4)
+```
 
-    julia> interf = RandHaar(m);
+With photon-number-resolving detectors (`FockSample`) the samples are post-selected on
+`mean_val` photons in total; `mean_val = nothing` keeps every photon number. The chain is
+thinned: after `burn_in` steps, every `thinning`-th state is returned, so neighbouring
+samples can repeat. A squeezed vacuum without displacement only produces even photon
+numbers, so an odd `mean_val` is an error.
 
-    julia> ev = GaussianEvent(input, FockSample(), interf);
+The exact probability of a pattern is given by [`gbs_probability`](@ref), from the
+covariance matrix and displacement of the output state (see the
+[Gaussian states](../functions/gaussian.md) page for the conventions):
 
-    julia> samples = gaussian_sampler(ev; nsamples = 5, burn_in = 100, thinning = 10, mean_val = 4)
-    5-element Vector{Vector{Int64}}:
-     [0, 0, 0, 4]
-     [0, 0, 0, 4]
-     [0, 0, 2, 2]
-     [2, 2, 0, 0]
-     [2, 1, 1, 0]
+```@example gbs
+V, R = apply_interferometer(xxpp_state(input)..., interf.U)
+gbs_probability(V, R, [2, 2, 0, 0])
+```
 
-With photon-number-resolving detectors (`FockSample`) the samples are post-selected on `mean_val` photons in total; `mean_val = nothing` keeps every photon number. The chain is thinned: after `burn_in` steps, every `thinning`-th state is returned, so neighbouring samples can repeat. A squeezed vacuum without displacement only produces even photon numbers, so an odd `mean_val` is an error.
+With threshold detectors (`ThresholdDetection`), each sample records which modes clicked,
+and `mean_val` is the number of clicks ([`gaussian_sampler_threshold`](@ref)). Their exact
+probabilities are given by [`gbs_click_probability`](@ref):
 
-The exact probability of a pattern is given by [`gbs_probability`](@ref), from the covariance matrix and displacement of the output state (see the [Gaussian states](../functions/gaussian.md) page for the conventions):
+```@example gbs
+ev = GaussianEvent(input, ThresholdDetection(), interf)
+samples = gaussian_sampler(ev; nsamples = 3, mean_val = 2)
+```
 
-    julia> V, R = apply_interferometer(xxpp_state(input)..., interf.U);
-
-    julia> gbs_probability(V, R, [2, 2, 0, 0])
-    0.009897372419736861
-
-With threshold detectors (`ThresholdDetection`), each sample records which modes clicked, and `mean_val` is the number of clicks ([`gaussian_sampler_threshold`](@ref)). Their exact probabilities are given by [`gbs_click_probability`](@ref):
-
-    julia> ev = GaussianEvent(input, ThresholdDetection(), interf);
-
-    julia> samples = gaussian_sampler(ev; nsamples = 3, mean_val = 2);
-
-    julia> all(s -> sum(s) == 2, samples)
-    true
-
-    julia> gbs_click_probability(V, R, [1, 1, 0, 0]) > 0
-    true
+```@example gbs
+gbs_click_probability(V, R, [1, 1, 0, 0])
+```
