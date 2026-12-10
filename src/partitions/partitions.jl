@@ -317,9 +317,9 @@ function compute_probability!(ev::Event{TIn,TOut}) where {TIn<:InputType, TOut<:
         part = ev.output_measurement.part
 
         if i.m != part.m
-                if i.m == 2*part.m
-                        # @warn "converting the partition to a lossy one"
-                        part = to_lossy(part)
+                if is_lossy(ev) && part.m == ev.interferometer.m_real
+                        # the environment modes form an extra subset
+                        part = to_lossy(part, i.m)
                         ev.output_measurement = PartitionCountsAll(part)
                 else
                         error("incompatible i, part")

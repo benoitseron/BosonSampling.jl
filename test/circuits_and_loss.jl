@@ -255,3 +255,60 @@ end
         @test compute_probability!(ev) ≈ sin(ϕ / 2)^2 atol = 1e-12
     end
 end
+
+@testset "each loss element has its own environment modes" begin
+    Random.seed!(10)
+    one_photon = Input{Bosonic}(first_modes(1, 1))
+    for k in 1:4
+        c = LossyCircuit(1)
+        for _ in 1:k
+            add_element_lossy!(c, LossyLine(0.8), ModeList([1], 1))
+        end
+        @test c.m == 1 + k
+        @test c.environment_modes == fill(1, k)
+        ev = Event(one_photon, FockDetection(ModeOccupation([1])), c)
+        @test compute_probability!(ev) ≈ 0.64^k atol = 1e-12    # lost photons never return
+    end
+
+    # the physical block of a circuit is the product of the physical blocks of its elements
+    m = 3
+    c = LossyCircuit(m)
+    blocks = Matrix{ComplexF64}[]
+    function embed(u, modes)
+        e = Matrix{ComplexF64}(I, m, m)
+        e[modes, modes] = u
+        e
+    end
+    for (interf, modes) in ((LossyBeamSplitter(0.6, 0.9), [1, 2]), (LossyLine(0.7), [2]),
+                            (RandHaar(3), [1, 2, 3]), (LossyBeamSplitter(0.8, 0.5), [2, 3]),
+                            (LossyLine(0.95), [1]))
+        add_element_lossy!(c, interf, ModeList(modes, m))
+        k = is_lossy(interf) ? interf.m_real : interf.m
+        push!(blocks, embed(interf.U[1:k, 1:k], modes))
+    end
+    @test c.U * c.U' ≈ I atol = 1e-12
+    @test c.U_physical ≈ prod(blocks) atol = 1e-12
+    @test c.m == m + 6
+    @test c.environment_modes == [1, 2, 2, 2, 3, 1]
+
+    # an element without loss still has its environment modes, which stay empty
+    c = LossyCircuit(2)
+    add_element_lossy!(c, LossyBeamSplitter(1 / sqrt(2), 1.0), ModeList([1, 2], 2))
+    add_element_lossy!(c, LossyLine(1.0), ModeList([1], 2))
+    add_element_lossy!(c, PhaseShift(0.4), ModeList([2], 2))
+    @test c.m == 5 && c.environment_modes == [1, 2, 1]
+    @test c.U[1:2, 1:2] ≈ beam_splitter(1 / sqrt(2)) * Diagonal([1, exp(0.4im)]) atol = 1e-12
+    @test c.U[3:5, 3:5] ≈ I atol = 1e-12
+
+    # sampling and partitions see all the environment modes
+    c = LossyCircuit(2)
+    add_element_lossy!(c, LossyBeamSplitter(1 / sqrt(2), 0.9), ModeList([1, 2], 2))
+    add_element_lossy!(c, LossyLine(0.8), ModeList([1], 2))
+    ev = Event(Input{Bosonic}(first_modes(2, 2)), FockSample(), c)
+    sample!(ev)
+    @test length(ev.output_measurement.s.state) == c.m == 5
+    @test sum(ev.output_measurement.s.state) == 2
+    ev = Event(Input{Bosonic}(first_modes(2, 2)), PartitionCountsAll(Partition([Subset([1, 0]), Subset([0, 1])])), c)
+    compute_probability!(ev)
+    @test sum(ev.proba_params.probability.proba) ≈ 1 atol = 1e-10
+end

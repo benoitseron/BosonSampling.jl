@@ -9,7 +9,7 @@ abstract type Interferometer end
     IsLossy{T}
     IsLossless{T}
 
-Trait to refer to quantities with inclusion of loss: the real `Interferometer` has dimension `m_real * m_real` while we model it by a `2m_real * 2m_real` one where the last `m_real` modes are environment modes containing the lost photons.
+Trait to refer to quantities with inclusion of loss: the real `Interferometer` has `m_real` modes, and we model it by a larger one, with `m` modes, where the modes after the first `m_real` are environment modes holding the lost photons. Uniformly lossy interferometers have `m = 2 m_real`; in a [`LossyCircuit`](@ref) each loss element has its own environment modes.
 """
 abstract type LossParameters end
 

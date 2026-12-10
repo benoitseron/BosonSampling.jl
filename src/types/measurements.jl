@@ -577,14 +577,14 @@ function tvd_weighted_by_samples(mc::MultipleCounts, samples::MultipleCounts)
 
 end
 
-function to_threshold_lossy_full_distribution(mc::MultipleCounts)
+function to_threshold_lossy_full_distribution(mc::MultipleCounts, m_real::Int = mc.counts[1].m ÷ 2)
 
     mc = to_threshold(mc)
 
     mc_physical = deepcopy(mc)
 
     for (i, count) in enumerate(mc.counts)
-        mc_physical.counts[i] = remove_lossy_part(count)
+        mc_physical.counts[i] = ThresholdModeOccupation(count.state[1:m_real])
     end
 
     sum_duplicates!(mc_physical)

@@ -32,6 +32,16 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ### Changed
 
+- **Loss in circuits.** In a `LossyCircuit` each loss element now sends its lost photons
+  to environment modes of its own, appended after the physical modes in the order the
+  elements are added, and recorded in the new field `environment_modes`. Before, every
+  mode had a single environment mode, shared by all the loss elements on it, so a
+  photon lost at one element could re-enter the circuit at the next: two `LossyLine(0.8)`
+  in series transmitted 0.078 instead of 0.64² ≈ 0.41. This changed the results of lossy
+  loops with beam-splitter or source loss. A lossy circuit now has `m_real` physical
+  modes plus one environment mode per loss channel (`m` in total) instead of `2 m_real`;
+  inputs and outputs given on the physical modes are extended by the events, and
+  `to_lossy` takes the total number of modes as an optional argument.
 - The tutorials run their examples when the documentation is built, so their output is
   that of the current version. The Samplers and Loss tutorials are rewritten around
   `Event` and `sample!`, with the partially distinguishable, lossy and detector models;

@@ -395,8 +395,16 @@ set_parameters!(params_event)
 
 ev = params_event.ev
 
-@test compute_threshold_detection_probability(ev) ≈ 0.02118761286784005
+# Each loss element has its own environment mode, so lost photons never return. (The
+# value 0.0212 recorded before came from a model where they could.) Any unitary
+# extension of the physical block gives the same physical probabilities:
+A = Matrix{ComplexF64}(ev.interferometer.U_physical)
+D = [A sqrt(Hermitian(I - A * A')); sqrt(Hermitian(I - A' * A)) -A']
+ev_dilation = Event(Input{Bosonic}(first_modes(n, m)), ThresholdFockDetection(ThresholdModeOccupation([0,0,1,1])),
+                    UserDefinedLossyInterferometer(D))
+@test compute_threshold_detection_probability(ev) ≈ compute_threshold_detection_probability(ev_dilation)
+@test compute_threshold_detection_probability(ev) ≈ 7.909898995490584e-6
 
 # can also just use 
 
-@test compute_probability!(params_event) ≈ 0.02118761286784005
+@test compute_probability!(params_event) ≈ 7.909898995490584e-6
