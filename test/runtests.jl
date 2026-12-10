@@ -156,7 +156,8 @@ include("tools.jl")
 	    out_clifford_sampler = cliffords_sampler(input=input_clifford_sampler, interf=interf)
 		out_noisy_sampler = noisy_sampler(input=input_noisy_sampler, loss=1.0, interf=interf)
 
-	    @test !check_suppression_law(out_clifford_sampler)
+	    # check_suppression_law takes the list of occupied modes
+	    @test !check_suppression_law(fill_arrangement(out_clifford_sampler))
 		@test !check_suppression_law(out_noisy_sampler)
 
 	end

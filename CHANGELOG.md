@@ -37,6 +37,11 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ### Fixed
 
+- `noisy_sampler`, and so `sample!(ev, η)` for lossy partially distinguishable photons,
+  mixed the occupation vector returned by `cliffords_sampler` (since the Clifford
+  sampler fix of June 2025) into a list of modes: `sample!(ev, η)` threw a `BoundsError` and
+  the keyword method returned wrong outcomes. It also merged photons that share an input
+  mode. Both are fixed and tested against the exact distributions.
 - `minimize_over_unitary_matrices` passed the line-search polynomial to
   `PolynomialRoots.roots` in reverse order, so the step sizes were wrong and the
   optimization rarely converged. When the line search found no root it returned a

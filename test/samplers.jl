@@ -43,7 +43,30 @@ end
         input = Input{Distinguishable}(ModeOccupation(r))
         p = empirical(() -> classical_sampler(input = input, interf = interf), outs, N)
         @test tvd(p, classical) < 0.035
+
+        # noisy_sampler without loss, in its two limits; it returns a list of modes
+        for (x, exact) in ((1.0, bosonic), (0.0, classical))
+            input = Input{OneParameterInterpolation}(ModeOccupation(r), x)
+            p = empirical(() -> mode_occupancy_to_occupancy_vector(
+                                    Vector{Int}(noisy_sampler(input = input, loss = 1.0, interf = interf)), m),
+                          outs, N)
+            @test tvd(p, exact) < 0.035
+        end
     end
+
+    # With loss, sample!(ev, η) keeps each photon with probability η
+    Random.seed!(2027)
+    n, η, N = 3, 0.6, 5_000
+    interf = RandHaar(m)
+    states = map(1:N) do _
+        ev = Event(Input{OneParameterInterpolation}(first_modes(n, m), 0.7), FockSample(), interf)
+        sample!(ev, η)
+        ev.output_measurement.s.state
+    end
+    @test all(length(s) == m && all(≥(0), s) for s in states)
+    counts = sum.(states)
+    @test all(≤(n), counts)
+    @test abs(mean(counts) - n * η) < 6 * sqrt(n * η * (1 - η) / N)
 
 end
 
