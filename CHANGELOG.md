@@ -32,6 +32,9 @@ All notable changes to BosonSampling.jl are listed here. The format follows
 
 ### Changed
 
+- The Benchmarks page of the documentation now times the current samplers, with a
+  script to reproduce it (`benchmarks/samplers_docs.jl`); permanent benchmarks are in
+  MatrixPermanents.jl's documentation.
 - PrettyTables 3 replaces PrettyTables 1, which depended on the deprecated Formatting.jl.
   Tables print as before.
 
