@@ -40,7 +40,7 @@ UnPack = "3a884ed6-31ef-47d7-9d2a-63182c4928ed"
 
 [compat]
 ArgCheck = "2"
-AutoHashEquals = "0.2"
+AutoHashEquals = "0.2, 2"
 BenchmarkTools = "1"
 CSV = "0.8, 0.10"
 ColorSchemes = "3.19"
